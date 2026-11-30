@@ -233,9 +233,11 @@ add_action('admin_init', [CaptchaDataChecker::class, 'addHook']);
 add_action('admin_init', [CaptchaEnterpriseDataChecker::class, 'addHook']);
 add_action('admin_init', [$pDetailViewPostSaveController, 'getAllPost']);
 add_action('plugins_loaded', function() {
-	$mo_file = ONOFFICE_PLUGIN_DIR . '/languages/onoffice-for-wp-websites-'.get_locale().'.mo';
+	$locale = determine_locale();
+
+	$mo_file = ONOFFICE_PLUGIN_DIR . '/languages/onoffice-for-wp-websites-'.$locale.'.mo';
 	if (file_exists($mo_file)) {
-		load_textdomain('onoffice-for-wp-websites', $mo_file);
+		load_textdomain('onoffice-for-wp-websites', $mo_file, $locale);
 	}
 	// WordPress automatically loads translations for 'onoffice-for-wp-websites' domain since WP 4.6+
 
