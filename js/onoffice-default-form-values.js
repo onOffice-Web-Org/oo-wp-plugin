@@ -31,12 +31,15 @@ onOffice.default_values_input_converter = function () {
                         var relevantOption = element.querySelector('option[value=' + lang + ']');
                         if (lang !== 'native') {
                             var clone = generateClone(mainInput, lang);
-                            var label = generateLabel(relevantOption.text || '', clone);
+                            // Stored locale may be missing from the dropdown (language pack not installed)
+                            var label = generateLabel(relevantOption ? relevantOption.text : lang, clone);
                             var deleteButton = generateDeleteButton(element, lang);
                             var paragraph = generateParagraph(label, clone, deleteButton);
                             mainInput.parentNode.parentNode.insertBefore(paragraph, element.parentNode);
-                            element.backupLanguageSelection[lang] = relevantOption;
-                            element.options[relevantOption.index] = null;
+                            if (relevantOption) {
+                                element.backupLanguageSelection[lang] = relevantOption;
+                                element.options[relevantOption.index] = null;
+                            }
                         }
 
                         var targetInput = element.parentElement.parentElement.querySelector(
@@ -92,7 +95,9 @@ onOffice.default_values_input_converter = function () {
 
             deleteButton.addEventListener('click', function (deleteEvent) {
                 var restoreValue = element.backupLanguageSelection[deleteEvent.srcElement.targetLanguage];
-                srcElement.options.add(restoreValue);
+                if (restoreValue) {
+                    srcElement.options.add(restoreValue);
+                }
                 srcElement.selectedIndex = 0;
                 deleteEvent.srcElement.parentElement.remove();
             });
