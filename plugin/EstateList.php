@@ -368,7 +368,9 @@ class EstateList
 		}
 
 		if ($this->getShowEnergyCertificate()) {
-			$energyCertificateFields = ['energieausweistyp', 'energyClass'];
+			$energyCertificateFields = $this->filterExistingEstateFields(
+				['energieausweistyp', 'energyClass', 'energieausweistyp2', 'energyClass2']
+			);
 			$estateParametersRaw['data'] = array_merge($estateParametersRaw['data'], $energyCertificateFields);
 		}
 
@@ -389,6 +391,50 @@ class EstateList
 			$perPage = $this->getRecordsPerPage();
 			$offset = ($currentPage - 1) * $perPage;
 			$this->_records = array_slice($this->_records, $offset, $perPage);
+		}
+
+		$this->loadMissingRawRecords($estateParametersRaw);
+	}
+
+	/**
+	 * The formatted page can come from the list cache (sorted in PHP by the SDK), the raw page
+	 * from the API. With equal sort values both pages can hold different estates, and an estate
+	 * without raw values loses its reference flag and marketing status.
+	 *
+	 * @param array $estateParametersRaw
+	 */
+	private function loadMissingRawRecords(array $estateParametersRaw)
+	{
+		$missingIds = array_values(array_diff(
+			array_column($this->_records, 'id'),
+			array_keys($this->_recordsRaw)
+		));
+
+		if ($missingIds === []) {
+			return;
+		}
+
+		$pApiClientActionMissingRaw = clone $this->_pApiClientAction;
+		$pApiClientActionMissingRaw->setParameters([
+			'data' => $estateParametersRaw['data'],
+			'filter' => ['Id' => [['op' => 'IN', 'val' => $missingIds]]],
+			'estatelanguage' => $estateParametersRaw['estatelanguage'],
+			'outputlanguage' => $estateParametersRaw['outputlanguage'],
+			'listlimit' => count($missingIds),
+			'formatoutput' => false,
+			'addMainLangId' => true,
+		]);
+		// Best effort: without the extra raw values the list still renders, only without labels.
+		try {
+			$pApiClientActionMissingRaw->addRequestToQueue()->sendRequests();
+			$recordsMissingRaw = $pApiClientActionMissingRaw->getResultRecords();
+		} catch (ApiClientException | HttpFetchNoResultException $pException) {
+			error_log('onOffice: Missing raw estate values unavailable: ' . $pException->getMessage());
+			return;
+		}
+
+		foreach ($recordsMissingRaw as $recordRaw) {
+			$this->_recordsRaw[$recordRaw['id']] = $recordRaw;
 		}
 	}
 
@@ -1267,6 +1313,27 @@ class EstateList
 		return $this->_hasPriceOnRequestField;
 	}
 
+	/**
+	 * Removes the fields the client's enterprise does not know. Requesting an unknown
+	 * field makes the API fail with error 141, which breaks the whole page.
+	 *
+	 * @param string[] $fields
+	 * @return string[]
+	 */
+	private function filterExistingEstateFields(array $fields): array
+	{
+		$pFieldnames = $this->_pEnvironment->getFieldnames();
+
+		return array_values(array_filter($fields, function (string $field) use ($pFieldnames): bool {
+			try {
+				$pFieldnames->getFieldInformation($field, onOfficeSDK::MODULE_ESTATE);
+				return true;
+			} catch (UnknownFieldException $pE) {
+				return false;
+			}
+		}));
+	}
+
 	public function custom_pre_get_document_title($title_parts_array, $recordModified)
 	{
 		if (isset($recordModified["objekttitel"])) {
@@ -1370,7 +1437,7 @@ class EstateList
 
 		$values = $this->_pFieldsCollection->getFieldByModuleAndName($recordType, $field)->getPermittedvalues();
 
-		if ($field === 'energyClass') {
+		if (in_array($field, ['energyClass', 'energyClass2'], true)) {
 			$preferredOrder = ['A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 			usort($values, function ($a, $b) use ($preferredOrder) {
 				$posA = array_search($a, $preferredOrder);

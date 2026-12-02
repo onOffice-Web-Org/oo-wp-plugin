@@ -67,6 +67,7 @@ use WP_Rewrite;
 use WP_UnitTestCase;
 use function json_decode;
 use onOffice\WPlugin\WP\WPOptionWrapperDefault;
+use onOffice\WPlugin\Field\UnknownFieldException;
 /**
  *
  * @url http://www.onoffice.de
@@ -234,6 +235,76 @@ class TestClassEstateList
 	{
 		$this->_pEstateList->loadEstates();
 		$this->assertInstanceOf(ArrayContainerEscape::class, $this->_pEstateList->getRawValues());
+	}
+
+	public function testLoadEstatesLoadsRawValuesMissingFromRawPage()
+	{
+		$dataReadEstateRaw = json_decode
+			(file_get_contents(__DIR__.'/resources/ApiResponseReadEstatesPublishedENGRaw.json'), true);
+		$parametersRaw = $dataReadEstateRaw['parameters'];
+		$responseRaw = $dataReadEstateRaw['response'];
+		$recordsRaw = $responseRaw['data']['records'];
+
+		// The cached formatted page and the live raw page sorted equal values differently,
+		// so the raw page lacks two estates of the formatted page.
+		$responsePartial = $responseRaw;
+		$responsePartial['data']['records'] = array_slice($recordsRaw, 0, 3);
+		$responseMissing = $responseRaw;
+		$responseMissing['data']['records'] = array_slice($recordsRaw, 3);
+
+		$parametersRawWithoutGeo = $parametersRaw;
+		unset($parametersRawWithoutGeo['georangesearch']);
+		foreach ([$parametersRaw, $parametersRawWithoutGeo] as $parameters) {
+			$this->_pSDKWrapperMocker->addResponseByParameters
+				(onOfficeSDK::ACTION_ID_READ, 'estate', '', $parameters, null, $responsePartial);
+		}
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_READ, 'estate', '', [
+			'data' => $parametersRaw['data'],
+			'filter' => ['Id' => [['op' => 'IN', 'val' => [1193, 5448]]]],
+			'estatelanguage' => 'ENG',
+			'outputlanguage' => 'ENG',
+			'listlimit' => 2,
+			'formatoutput' => false,
+			'addMainLangId' => true,
+		], null, $responseMissing);
+
+		$this->_pEstateList->loadEstates();
+
+		$rawValues = $this->_pEstateList->getRawValues();
+		foreach ([15, 1051, 1082, 1193, 5448] as $estateId) {
+			$this->assertSame($estateId, $rawValues->getValueRaw($estateId)['id']);
+		}
+	}
+
+	public function testLoadEstatesKeepsListWhenLoadingMissingRawValuesFails()
+	{
+		$dataReadEstateRaw = json_decode
+			(file_get_contents(__DIR__.'/resources/ApiResponseReadEstatesPublishedENGRaw.json'), true);
+		$parametersRaw = $dataReadEstateRaw['parameters'];
+		$responseRaw = $dataReadEstateRaw['response'];
+
+		$responsePartial = $responseRaw;
+		$responsePartial['data']['records'] = array_slice($responseRaw['data']['records'], 0, 3);
+
+		$parametersRawWithoutGeo = $parametersRaw;
+		unset($parametersRawWithoutGeo['georangesearch']);
+		foreach ([$parametersRaw, $parametersRawWithoutGeo] as $parameters) {
+			$this->_pSDKWrapperMocker->addResponseByParameters
+				(onOfficeSDK::ACTION_ID_READ, 'estate', '', $parameters, null, $responsePartial);
+		}
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_READ, 'estate', '', [
+			'data' => $parametersRaw['data'],
+			'filter' => ['Id' => [['op' => 'IN', 'val' => [1193, 5448]]]],
+			'estatelanguage' => 'ENG',
+			'outputlanguage' => 'ENG',
+			'listlimit' => 2,
+			'formatoutput' => false,
+			'addMainLangId' => true,
+		], null, ['status' => ['errorcode' => 500, 'message' => 'Error']]);
+
+		$this->_pEstateList->loadEstates();
+
+		$this->assertSame(15, $this->_pEstateList->getRawValues()->getValueRaw(15)['id']);
 	}
 
 
@@ -1176,6 +1247,7 @@ class TestClassEstateList
 	{
 		$this->_pEstateList->loadEstates();
 		$this->assertEquals(['A', 'B', 'C'], $this->_pEstateList->getPermittedValues('energyClass'));
+		$this->assertEquals(['A+', 'A', 'B'], $this->_pEstateList->getPermittedValues('energyClass2'));
 	}
  
 	/**
@@ -1215,6 +1287,17 @@ class TestClassEstateList
 			(onOfficeSDK::ACTION_ID_READ, 'estate', '', $parametersReadEstateRaw, null, $responseReadEstateRaw);
 		$this->_pSDKWrapperMocker->addResponseByParameters
 			(onOfficeSDK::ACTION_ID_READ, 'estate', '', $parametersReadEstatesCostsCalculatorRaw, null, $responseReadEstatesCostsCalculatorRaw);
+		$responseReadEstatesCostsCalculatorRawEmpty = $responseReadEstatesCostsCalculatorRaw;
+		$responseReadEstatesCostsCalculatorRawEmpty['data']['records'] = [];
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_READ, 'estate', '', [
+			'data' => $parametersReadEstatesCostsCalculatorRaw['data'],
+			'filter' => ['Id' => [['op' => 'IN', 'val' => [1051, 1082, 1193, 5448]]]],
+			'estatelanguage' => 'ENG',
+			'outputlanguage' => 'ENG',
+			'listlimit' => 4,
+			'formatoutput' => false,
+			'addMainLangId' => true,
+		], null, $responseReadEstatesCostsCalculatorRawEmpty);
 		$this->_pSDKWrapperMocker->addResponseByParameters
 			(onOfficeSDK::ACTION_ID_GET, 'fields', '', $parametersGetFieldCurrency, null, $responseGetFieldCurrency);
 		$this->_pSDKWrapperMocker->addResponseByParameters
@@ -1809,15 +1892,47 @@ class TestClassEstateList
 			'plz',
 			'land',
 			'energyClass',
+			'energyClass2',
 			'regionaler_zusatz',
 		];
 		foreach ($fieldNames as $fieldName) {
 			$field = new Field($fieldName, 'estate', 'testLabel');
 			if ($fieldName === 'energyClass') {
 				$field->setPermittedvalues(['A', 'B', 'C']);
+			} elseif ($fieldName === 'energyClass2') {
+				$field->setPermittedvalues(['B', 'A+', 'A']);
 			}
 			$fieldsCollection->addField($field);
 		}
 		return $fieldsCollection;
+	}
+
+	/**
+	 * Regression: a client whose enterprise does not know the fields of the second
+	 * energy certificate must not get them requested, or the API fails with error 141.
+	 */
+	public function testFilterExistingEstateFieldsSkipsUnknownFields()
+	{
+		$pFieldnames = $this->getMockBuilder(Fieldnames::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['getFieldInformation'])
+			->getMock();
+		$pFieldnames->method('getFieldInformation')
+			->willReturnCallback(function (string $field): array {
+				if (in_array($field, ['energieausweistyp2', 'energyClass2'], true)) {
+					throw new UnknownFieldException();
+				}
+				return [];
+			});
+		$this->_pEnvironment->method('getFieldnames')->willReturn($pFieldnames);
+
+		$filter = Closure::bind(function (array $fields): array {
+			return $this->filterExistingEstateFields($fields);
+		}, $this->_pEstateList, EstateList::class);
+
+		$this->assertSame(
+			['energieausweistyp', 'energyClass'],
+			$filter(['energieausweistyp', 'energyClass', 'energieausweistyp2', 'energyClass2'])
+		);
 	}
 }
