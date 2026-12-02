@@ -111,4 +111,36 @@ class TestClassInputVariableReaderParser
 		$this->assertEquals(399999.99, $this->_pInstance->parseFloat("399'999.99"));
 		$this->assertEquals(399999.99, $this->_pInstance->parseValue("399'999.99", FieldTypes::FIELD_TYPE_FLOAT));
 	}
+
+	/**
+	 * Number inputs (e.g. anzahl_zimmer) always submit a dot as decimal point,
+	 * so it must not be stripped as a thousand separator: 2.5 rooms must not become 25.
+	 *
+	 * covers \onOffice\WPlugin\Controller\InputVariableReaderParser::parseFloat
+	 * covers \onOffice\WPlugin\Controller\InputVariableReaderParser::parseValue
+	 */
+	public function testParseFloatWithoutThousandSeparatorKeepsDecimalPoint()
+	{
+		update_option('onoffice-settings-thousand-separator-custom', '.');
+		update_option('onoffice-settings-decimal-separator', ',');
+		$this->assertEquals(2.5, $this->_pInstance->parseFloat('2.5', false));
+		$this->assertEquals(2.5, $this->_pInstance->parseValue('2.5', FieldTypes::FIELD_TYPE_FLOAT, false));
+		$this->assertEquals([2.5, 3.5], $this->_pInstance->parseValue(['2.5', '3.5'], FieldTypes::FIELD_TYPE_FLOAT, false));
+		$this->assertEquals(2.5, $this->_pInstance->parseFloat('2,5', false));
+		$this->assertEquals(1000000, $this->_pInstance->parseFloat('1.000.000', true));
+	}
+
+	/**
+	 * The separators from the global website settings (ACF) take precedence over the legacy plugin options.
+	 *
+	 * covers \onOffice\WPlugin\Controller\InputVariableReaderParser::parseFloat
+	 */
+	public function testParseFloatUsesGlobalPriceFormatSettings()
+	{
+		update_option('onoffice-settings-thousand-separator-custom', '.');
+		update_option('onoffice-settings-decimal-separator', ',');
+		update_option('options_general_price_format_thousand_separator', "'");
+		update_option('options_general_price_format_decimal_separator', '.');
+		$this->assertEquals(1000000.5, $this->_pInstance->parseFloat("1'000'000.5", true));
+	}
 }

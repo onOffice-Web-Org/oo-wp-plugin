@@ -26,6 +26,7 @@ namespace onOffice\tests;
 use onOffice\WPlugin\Vendor\DI\Container;
 use onOffice\SDK\onOfficeSDK;
 use onOffice\WPlugin\Field\Collection\FieldsCollectionBuilderShort;
+use onOffice\WPlugin\Field\PriceFormatService;
 use onOffice\WPlugin\Field\SearchcriteriaFields;
 use onOffice\WPlugin\Field\UnknownFieldException;
 use onOffice\WPlugin\Form\FormFieldValidator;
@@ -134,6 +135,9 @@ class TestClassFormFieldValidator
 
 	public function testGetValidatedValues()
 	{
+		update_option(PriceFormatService::ACF_THOUSAND_SEPARATOR, '.');
+		update_option(PriceFormatService::ACF_DECIMAL_SEPARATOR, ',');
+
 		$_POST = [
 			'Vorname' => 'Max',
 			'anzahl_zimmer' => '5.9',
@@ -142,6 +146,7 @@ class TestClassFormFieldValidator
 			'bad' => ['wanne', 'fenster'],
 			'objekttyp' => ['reihenendhaus','stadthaus'],
 			'regionaler_zusatz' => ['regZusatz1', 'regZusatz2'],
+			'kaufpreis__von' => '1.000.000',
 		];
 
 		$data = [
@@ -152,6 +157,7 @@ class TestClassFormFieldValidator
 			'bad' => 'estate',
 			'objekttyp' => 'searchcriteria',
 			'regionaler_zusatz' => 'searchcriteria',
+			'kaufpreis__von' => 'searchcriteria',
 		];
 
 		$expectedData = [
@@ -161,6 +167,7 @@ class TestClassFormFieldValidator
 			'bad' => ['wanne', 'fenster'],
 			'objekttyp' => ['reihenendhaus','stadthaus'],
 			'regionaler_zusatz' => ['regZusatz1', 'regZusatz2'],
+			'kaufpreis__von' => 1000000.0,
 		];
 
 		$pFieldsCollection = $this->buildFieldsCollection();
@@ -202,6 +209,11 @@ class TestClassFormFieldValidator
 		$pFieldRegZusatz = new Field('regionaler_zusatz', onOfficeSDK::MODULE_SEARCHCRITERIA);
 		$pFieldRegZusatz->setType('displayAll');
 		$pFieldsCollection->addField($pFieldRegZusatz);
+
+		$pFieldKaufpreis = new Field('kaufpreis', onOfficeSDK::MODULE_SEARCHCRITERIA);
+		$pFieldKaufpreis->setType(FieldTypes::FIELD_TYPE_FLOAT);
+		$pFieldsCollection->addField($pFieldKaufpreis);
+		
 		return $pFieldsCollection;
 	}
 }

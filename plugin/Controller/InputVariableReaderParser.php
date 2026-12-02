@@ -26,6 +26,7 @@ use DateTime;
 use Exception;
 use WP_Locale;
 use onOffice\WPlugin\RequestVariablesSanitizer;
+use onOffice\WPlugin\Field\PriceFormatService;
 use onOffice\WPlugin\Types\FieldTypes;
 use onOffice\WPlugin\Utility\__String;
 use function number_format_i18n;
@@ -35,13 +36,21 @@ class InputVariableReaderParser
 	/** @var string */
 	private $_timezoneString;
 
+	/** @var PriceFormatService */
+	private $pPriceFormatService;
+
 	/**
 	 *
 	 * @param string $timezoneString
+	 * @param PriceFormatService|null $pPriceFormatService
 	 */
-	public function __construct(string $timezoneString = '')
+	public function __construct(string $timezoneString = '', PriceFormatService $pPriceFormatService = null)
 	{
 		$this->setTimezoneString($timezoneString);
+		$this->pPriceFormatService = $pPriceFormatService;
+		if ($this->pPriceFormatService === null) {
+			$this->pPriceFormatService = new PriceFormatService();
+		}
 	}
 
 	/**
@@ -60,15 +69,16 @@ class InputVariableReaderParser
 	 *
 	 * @param mixed $value
 	 * @param string $type
+	 * @param bool $hasThousandSeparator
 	 * @return string
 	 *
 	 */
 
-	public function parseValue($value, $type)
+	public function parseValue(mixed $value, string $type, bool $hasThousandSeparator = true)
 	{
 		if (is_array($value)) {
-			return array_map(function($val) use ($type) {
-				return $this->parseValue($val, $type);
+			return array_map(function($val) use ($type, $hasThousandSeparator) {
+				return $this->parseValue($val, $type, $hasThousandSeparator);
 			}, $value);
 		} elseif ($value === null) {
 			return null;
@@ -80,7 +90,7 @@ class InputVariableReaderParser
 				break;
 
 			case FieldTypes::FIELD_TYPE_FLOAT:
-				$value = $this->parseFloat($value);
+				$value = $this->parseFloat($value, $hasThousandSeparator);
 				break;
 
 			case FieldTypes::FIELD_TYPE_BOOLEAN:
@@ -101,21 +111,22 @@ class InputVariableReaderParser
 	 *
 	 * @global WP_Locale $wp_locale
 	 * @param string $floatString
+	 * @param bool $hasThousandSeparator
 	 * @return float
 	 *
 	 */
 
-	public function parseFloat(string $floatString)
+	public function parseFloat(string $floatString, bool $hasThousandSeparator = true)
 	{
 		if (__String::getNew($floatString)->isEmpty()) {
 			return null;
 		}
 
-		$thousandSep = get_option('onoffice-settings-thousand-separator-custom', '.');
-		$decimalSep = get_option('onoffice-settings-decimal-separator', ',');
+		$thousandSep = $this->pPriceFormatService->getThousandSeparator();
+		$decimalSep = $this->pPriceFormatService->getDecimalSeparator();
 
 		$stringDec = $floatString;
-		if (!empty($thousandSep)) {
+		if (!empty($thousandSep) && $hasThousandSeparator) {
 			$stringDec = str_replace($thousandSep, '', $stringDec);
 		}
 		if ($decimalSep !== '.') {
