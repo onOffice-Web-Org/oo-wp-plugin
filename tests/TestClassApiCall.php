@@ -333,6 +333,40 @@ class TestClassApiCall
 
 
 	/**
+	 * A price search adds "preisAufAnfrage != 1", but the field has no type in the cache and
+	 * is missing in the formatted records. The filter must not warn about it.
+	 */
+	public function testFilterWithUntypedMissingFieldKeepsRecords()
+	{
+		$pApiCall = new ApiCall();
+		$pMethod = new ReflectionMethod(ApiCall::class, 'applyListCacheFiltering');
+		$pMethod->setAccessible(true);
+
+		$records = [['id' => 101, 'elements' => ['kaufpreis' => '600000.00']]];
+
+		$cachedResponse = [
+			'data' => ['records' => $records, 'meta' => ['cntabsolute' => 1]],
+			'raw' => ['data' => ['records' => $records]],
+			'types' => ['kaufpreis' => 'float'],
+		];
+
+		$filtered = $pMethod->invoke($pApiCall, $cachedResponse, [
+			'listname' => 'immobilien',
+			'formatoutput' => true,
+			'outputlanguage' => 'DEU',
+			'listlimit' => 500,
+			'listoffset' => 0,
+			'filter' => [
+				'preisAufAnfrage' => [['op' => '!=', 'val' => 1]],
+				'objektart' => [['min' => 1]],
+			],
+		]);
+
+		$this->assertSame([101], $this->recordIds($filtered));
+	}
+
+
+	/**
 	 * @param int[] $ids
 	 * @return array
 	 */

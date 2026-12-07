@@ -171,7 +171,7 @@ implements AddressListBase
 	 *
 	 */
 
-	public function __construct(DataViewAddress $pDataViewAddress = null, AddressListEnvironment $pEnvironment = null)
+	public function __construct(?DataViewAddress $pDataViewAddress = null, ?AddressListEnvironment $pEnvironment = null)
 	{
 		$this->_pEnvironment = $pEnvironment ?? new AddressListEnvironmentDefault();
 		$this->_pDataViewAddress = $pDataViewAddress ?? new DataListViewAddress(0, 'default');
@@ -380,8 +380,7 @@ implements AddressListBase
 		$pApiClientActionRaw->addRequestToQueue();
 
 		$pSDKWrapper->sendRequests();
-		$result = $this->_pApiClientAction->getResult();
-		$this->_records = $result["data"]["records"];
+		$this->_records = $this->_pApiClientAction->getResultRecords();
 		$recordsRaw = $pApiClientActionRaw->getResultRecords();
 
 		if (isset($parameters['filter']['geo'][0]['loc'])) {

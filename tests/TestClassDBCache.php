@@ -86,6 +86,17 @@ class TestClassDBCache
 	}
 
 
+	public function testCacheMaxAgeWithUnknownScheduleUsesTtl()
+	{
+		update_option('onoffice-settings-duration-cache', 'unknown_schedule');
+		$pCache = new DBCache(['ttl' => 3600]);
+		$getCacheMaxAge = new ReflectionMethod(DBCache::class, 'getCacheMaxAge');
+		$getCacheMaxAge->setAccessible(true);
+
+		$this->assertEqualsWithDelta(time() - 3600, $getCacheMaxAge->invoke($pCache), 2);
+	}
+
+
 	/**
 	 * Different filters should produce different cache keys.
 	 * Before the fix, only the Id filter was included in the hash.

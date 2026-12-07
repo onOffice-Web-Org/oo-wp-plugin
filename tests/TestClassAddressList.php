@@ -26,6 +26,7 @@ namespace onOffice\tests;
 use onOffice\WPlugin\Vendor\DI\Container;
 use Closure;
 use onOffice\SDK\onOfficeSDK;
+use onOffice\WPlugin\API\ApiClientException;
 use onOffice\tests\SDKWrapperMocker;
 use onOffice\WPlugin\AddressList;
 use onOffice\WPlugin\ArrayContainer;
@@ -106,6 +107,9 @@ class TestClassAddressList
 
 	/** @var string[] filterable fields handed to the search form */
 	private $_searchedFields = [];
+
+	/** @var array request parameters of the default list */
+	private $_parametersDefault = [];
 
 	/**
 	 *
@@ -283,6 +287,7 @@ class TestClassAddressList
             'formatoutput' => false,
         ];
 
+		$this->_parametersDefault = $parametersDefault;
 		$pSDKWrapper->addResponseByParameters
 		(onOfficeSDK::ACTION_ID_READ, 'address', '', $parametersDefault, null, $response);
 		$pSDKWrapper->addResponseByParameters
@@ -482,6 +487,20 @@ class TestClassAddressList
 	 *
 	 */
 
+	public function testLoadAddressesWithoutRecordsInResponse()
+	{
+		$response = $this->getResponseGetRows();
+		unset($response['data']['records']);
+		$this->_pSDKWrapper->addResponseByParameters
+			(onOfficeSDK::ACTION_ID_READ, 'address', '', $this->_parametersDefault, null, $response);
+
+		$this->expectException(ApiClientException::class);
+		$this->_pAddressList->loadAddresses();
+	}
+
+	/**
+	 *
+	 */
 	public function testGetCountEstatesForAddress()
 	{
 		$this->_pAddressList->loadAddresses();
