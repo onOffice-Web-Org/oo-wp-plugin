@@ -175,6 +175,46 @@ class TestClassFormFieldValidator
 	}
 
 	/**
+	 * Searchcriteria range fields keep their urn type and are not cast, so the decimal separator must be converted here
+	 *
+	 * @covers onOffice\WPlugin\Form\FormFieldValidator::getValueFromRequest
+	 */
+	public function testGetValidatedValuesConvertsDecimalSeparatorOfSearchcriteriaRange()
+	{
+		update_option(PriceFormatService::ACF_THOUSAND_SEPARATOR, '.');
+		update_option(PriceFormatService::ACF_DECIMAL_SEPARATOR, ',');
+
+		// values as written by the range slider in onoffice-modern
+		$_POST = [
+			'anzahl_zimmer__von' => '0,5',
+			'anzahl_zimmer__bis' => '10,0',
+			'kaufpreis__von' => '1.524.300',
+		];
+
+		$data = [
+			'anzahl_zimmer__von' => 'searchcriteria',
+			'anzahl_zimmer__bis' => 'searchcriteria',
+			'kaufpreis__von' => 'searchcriteria',
+		];
+
+		$pFieldsCollection = new FieldsCollection();
+		$pFieldZimmer = new Field('anzahl_zimmer', onOfficeSDK::MODULE_SEARCHCRITERIA);
+		$pFieldZimmer->setType('urn:onoffice-de-ns:smart:2.5:dbAccess:dataType:float');
+		$pFieldsCollection->addField($pFieldZimmer);
+		$pFieldKaufpreis = new Field('kaufpreis', onOfficeSDK::MODULE_SEARCHCRITERIA);
+		$pFieldKaufpreis->setType('urn:onoffice-de-ns:smart:2.5:dbAccess:dataType:decimal');
+		$pFieldsCollection->addField($pFieldKaufpreis);
+
+		$expectedData = [
+			'anzahl_zimmer__von' => '0.5',
+			'anzahl_zimmer__bis' => '10.0',
+			'kaufpreis__von' => '1524300',
+		];
+
+		$this->assertSame($expectedData, $this->_pInstance->getValidatedValues($data, $pFieldsCollection));
+	}
+
+	/**
 	 * @return FieldsCollection
 	 */
 	private function buildFieldsCollection(): FieldsCollection

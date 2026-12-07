@@ -222,12 +222,14 @@ class FormFieldValidator
 			$returnValue = $this->_pRequestSanitizer->getFilteredPost($fieldName, $filter);
 		}
 
-		if (in_array($name, InputVariableReaderFormatter::APPLY_THOUSAND_SEPARATOR_FIELDS)) {
+		$isApplyThousandSeparatorField = in_array($name, InputVariableReaderFormatter::APPLY_THOUSAND_SEPARATOR_FIELDS);
+		if ($isApplyThousandSeparatorField || FieldTypes::isNumericType($dataType)) {
 			$thousandSep = $this->_pPriceFormatService->getThousandSeparator();
 			$decimalSep = $this->_pPriceFormatService->getDecimalSeparator();
-			if (!empty($thousandSep)) {
+			if ($isApplyThousandSeparatorField && !empty($thousandSep)) {
 				$returnValue = str_replace($thousandSep, '', $returnValue);
 			}
+			// urn types are not cast below, sliders submit the configured decimal separator
 			if ($decimalSep !== '.') {
 				$returnValue = str_replace($decimalSep, '.', $returnValue);
 			}
