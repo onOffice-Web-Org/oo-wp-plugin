@@ -91,8 +91,8 @@ class SDKWrapper
 	private static $_pSharedContainer = null;
 
 	public function __construct(
-		onOfficeSDK $pSDK = null,
-		WPOptionWrapperBase $pWPOptionWrapper = null)
+		?onOfficeSDK $pSDK = null,
+		?WPOptionWrapperBase $pWPOptionWrapper = null)
 	{
 		$this->_pSDK = $pSDK ?? new onOfficeSDK();
 		$this->_pWPOptionWrapper = $pWPOptionWrapper ?? new WPOptionWrapperDefault();
@@ -225,7 +225,7 @@ class SDKWrapper
 	* @param string|null $listName renew only this list; null renews all lists
 	* @param array|null $languages onOffice language codes; null uses all WPML languages
 	*/
-	public function renewCache(string $listName = null, array $languages = null)
+	public function renewCache(?string $listName = null, ?array $languages = null)
 	{
 		//1 get all lists
 		//2 clean Cache
@@ -397,7 +397,7 @@ class SDKWrapper
 	 * @param array|null $languages
 	 * @return array
 	 */
-	private function normalizeLanguages(array $languages = null): array
+	private function normalizeLanguages(?array $languages = null): array
 	{
 		if ($languages === null || $languages === []) {
 			$languages = Language::getAllWPMLLanguages();
@@ -466,7 +466,7 @@ class SDKWrapper
 		return $fieldsByModule;
 	}
 
-	private function getEstateLists(string $listName = null) : array
+	private function getEstateLists(?string $listName = null) : array
 	{
 		$pRecordRead = new RecordManagerReadListViewEstate();
 		$pRecordRead->setLimit(100);
@@ -486,7 +486,7 @@ class SDKWrapper
 		return $pRecordRead->getRecordsSortedAlphabetically();
 	}
 
-	private function getAddressLists(string $listName = null) : array
+	private function getAddressLists(?string $listName = null) : array
 	{
 		$pRecordRead = new RecordManagerReadListViewAddress();
 		$pRecordRead->setLimit(100);

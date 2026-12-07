@@ -50,7 +50,7 @@ class RecordManagerInsertGeneric
 	 *
 	 */
 
-	public function __construct(string $mainTableName, wpdb|WpdbReadCacheProxy $pWPDB = null)
+	public function __construct(string $mainTableName, wpdb|WpdbReadCacheProxy|null $pWPDB = null)
 	{
 		$this->_mainTableName = $mainTableName;
 		$this->_pWPDB = $pWPDB ?? $this->getWpdb();

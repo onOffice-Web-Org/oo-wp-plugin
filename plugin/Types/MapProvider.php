@@ -53,7 +53,7 @@ class MapProvider
 	 *
 	 */
 
-	public function __construct(WPOptionWrapperBase $pWPOptionsWrapper = null)
+	public function __construct(?WPOptionWrapperBase $pWPOptionsWrapper = null)
 	{
 		$this->_pOptionsWrapper = $pWPOptionsWrapper ?? new WPOptionWrapperDefault();
 	}

@@ -61,7 +61,7 @@ class AdminPageFormSettingsMain
 	 *
 	 */
 
-	private function initSubClass(string $type = null, int $id = null)
+	private function initSubClass(?string $type = null, ?int $id = null)
 	{
 		if ($this->_pInstance !== null) {
 			return;

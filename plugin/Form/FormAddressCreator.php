@@ -78,7 +78,7 @@ class FormAddressCreator
 	 * @throws NotFoundException
 	 */
 	public function createOrCompleteAddress(
-		FormData $pFormData, bool $mergeExisting = false, array $contactType = [], int $estateId = null,
+		FormData $pFormData, bool $mergeExisting = false, array $contactType = [], ?int $estateId = null,
 		array $supervisor = []): int
 	{
 		$requestParams = $this->getAddressDataForApiCall($pFormData);
@@ -602,7 +602,7 @@ class FormAddressCreator
 	 *
 	 * @return void
 	 */
-	public function createAgentsLog(DataFormConfiguration $pFormConfig, int $addressId, int $estateId = null)
+	public function createAgentsLog(DataFormConfiguration $pFormConfig, int $addressId, ?int $estateId = null)
 	{
 		if (empty($pFormConfig->getActionKind()) && empty($pFormConfig->getActionType()) && empty($pFormConfig->getCharacteristic()) && empty($pFormConfig->getRemark())) {
 			return;
@@ -634,7 +634,7 @@ class FormAddressCreator
 	 *
 	 * @return void
 	 */
-	public function createTask(DataFormConfiguration $pFormConfig, int $addressId, int $estateId = null)
+	public function createTask(DataFormConfiguration $pFormConfig, int $addressId, ?int $estateId = null)
 	{
 		if (empty($pFormConfig->getTaskType()) || empty($pFormConfig->getTaskStatus())) {
 			return;

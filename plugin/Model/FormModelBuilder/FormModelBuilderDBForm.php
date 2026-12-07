@@ -676,7 +676,7 @@ class FormModelBuilderDBForm
 		$pInputModel->setField('language');
 
 		$pInputModel->setValuesAvailable($this->getAvailableLanguageSelectValues());
-		$pInputModel->setValueCallback(function(InputModelDB $pInputModel, string $key, string $type = null) {
+		$pInputModel->setValueCallback(function(InputModelDB $pInputModel, string $key, ?string $type = null) {
 			$pInputModel->setHtmlType(InputModelBase::HTML_TYPE_HIDDEN);
 			$pInputModel->setLabel('');
 

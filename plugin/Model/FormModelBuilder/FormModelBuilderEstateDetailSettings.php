@@ -83,7 +83,7 @@ class FormModelBuilderEstateDetailSettings
 	 * @param Container $pContainer
 	 */
 
-	public function __construct(Container $pContainer = null, Fieldnames $_pFieldnames = null)
+	public function __construct(?Container $pContainer = null, ?Fieldnames $_pFieldnames = null)
 	{
 		$pFieldCollection = new FieldModuleCollectionDecoratorInternalAnnotations
 			(new FieldModuleCollectionDecoratorReadAddress

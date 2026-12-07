@@ -311,7 +311,7 @@ class EstateFiles
 	 *
 	 */
 
-	public function getEstateFileUrl($fileId, $estateId, array $options = null)
+	public function getEstateFileUrl($fileId, $estateId, ?array $options = null)
 	{
 		$size = null;
 

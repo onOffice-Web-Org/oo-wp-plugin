@@ -47,7 +47,7 @@ class DataAddressDetailViewHandler
 	/**
 	 * @param WPOptionWrapperBase $pWPOptionWrapper
 	 */
-	public function __construct(WPOptionWrapperBase $pWPOptionWrapper = null)
+	public function __construct(?WPOptionWrapperBase $pWPOptionWrapper = null)
 	{
 		$this->_pWPOptionWrapper = $pWPOptionWrapper ?? new WPOptionWrapperDefault();
 	}

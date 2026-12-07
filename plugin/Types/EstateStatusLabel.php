@@ -64,7 +64,7 @@ class EstateStatusLabel
 	 *
 	 */
 
-	public function __construct(Fieldnames $pFieldnamesActive = null, Fieldnames $pFieldnamesInactive = null)
+	public function __construct(?Fieldnames $pFieldnamesActive = null, ?Fieldnames $pFieldnamesInactive = null)
 	{
 		$this->_pFieldnamesActive = $pFieldnamesActive ?? new Fieldnames(new FieldsCollection());
 		$this->_pFieldnamesInactive = $pFieldnamesInactive ?? new Fieldnames(new FieldsCollection(), true);

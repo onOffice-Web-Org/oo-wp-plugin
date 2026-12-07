@@ -74,7 +74,7 @@ class WPOptionWrapperDefault
 	 *
 	 */
 
-	public function updateOption(string $option, $value, bool $autoload = null): bool
+	public function updateOption(string $option, $value, ?bool $autoload = null): bool
 	{
 		return update_option($option, $value, $autoload);
 	}

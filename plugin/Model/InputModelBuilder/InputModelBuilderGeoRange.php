@@ -85,8 +85,8 @@ class InputModelBuilderGeoRange
 	 */
 
 	public function __construct(string $module,
-		GeoPositionFieldHandler $pGeoPositionFieldHandler = null,
-		FieldModuleCollectionDecoratorGeoPositionFrontend $pFieldsCollection = null)
+		?GeoPositionFieldHandler $pGeoPositionFieldHandler = null,
+		?FieldModuleCollectionDecoratorGeoPositionFrontend $pFieldsCollection = null)
 	{
 		$pFactoryConfig = new InputModelDBFactoryConfigGeoFields($module);
 		$this->_pInputModelFactory = new InputModelDBFactory($pFactoryConfig);

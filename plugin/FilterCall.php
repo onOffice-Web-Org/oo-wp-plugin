@@ -54,7 +54,7 @@ class FilterCall
 	 *
 	 */
 
-	public function __construct(string $module, SDKWrapper $pSDKWrapper = null)
+	public function __construct(string $module, ?SDKWrapper $pSDKWrapper = null)
 	{
 		$this->_pSDKWrapper = $pSDKWrapper ?? new SDKWrapper();
 		$this->_module = $module;

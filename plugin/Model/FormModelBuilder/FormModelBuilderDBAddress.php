@@ -76,7 +76,7 @@ class FormModelBuilderDBAddress
 	 *
 	 */
 
-	public function __construct(Container $pContainer = null)
+	public function __construct(?Container $pContainer = null)
 	{
 		$pContainerBuilder = new ContainerBuilder;
 		$pContainerBuilder->addDefinitions(ONOFFICE_DI_CONFIG_PATH);
