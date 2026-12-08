@@ -215,6 +215,45 @@ class TestClassFormFieldValidator
 	}
 
 	/**
+	 * Swiss format: the apostrophe is stripped as thousand separator,
+	 * the dot stays as decimal point.
+	 *
+	 * @covers onOffice\WPlugin\Form\FormFieldValidator::getValueFromRequest
+	 */
+
+	public function testGetValidatedValuesWithApostropheThousandSeparator()
+	{
+		update_option(PriceFormatService::ACF_THOUSAND_SEPARATOR, "'");
+		update_option(PriceFormatService::ACF_DECIMAL_SEPARATOR, '.');
+
+		// Swiss format
+		$_POST = [
+			'anzahl_zimmer__von' => '2.5',
+			'kaufpreis__von' => "1'524'300",
+		];
+
+		$data = [
+			'anzahl_zimmer__von' => 'searchcriteria',
+			'kaufpreis__von' => 'searchcriteria',
+		];
+
+		$pFieldsCollection = new FieldsCollection();
+		$pFieldZimmer = new Field('anzahl_zimmer', onOfficeSDK::MODULE_SEARCHCRITERIA);
+		$pFieldZimmer->setType('urn:onoffice-de-ns:smart:2.5:dbAccess:dataType:float');
+		$pFieldsCollection->addField($pFieldZimmer);
+		$pFieldKaufpreis = new Field('kaufpreis', onOfficeSDK::MODULE_SEARCHCRITERIA);
+		$pFieldKaufpreis->setType('urn:onoffice-de-ns:smart:2.5:dbAccess:dataType:decimal');
+		$pFieldsCollection->addField($pFieldKaufpreis);
+
+		$expectedData = [
+			'anzahl_zimmer__von' => '2.5',
+			'kaufpreis__von' => '1524300',
+		];
+
+		$this->assertSame($expectedData, $this->_pInstance->getValidatedValues($data, $pFieldsCollection));
+	}
+
+	/**
 	 * @return FieldsCollection
 	 */
 	private function buildFieldsCollection(): FieldsCollection
