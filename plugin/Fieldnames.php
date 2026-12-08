@@ -64,7 +64,7 @@ class Fieldnames
 	public function __construct(
 		FieldModuleCollection $pExtraFieldsCollection,
 		bool $inactiveOnly = false,
-		FieldnamesEnvironment $pEnvironment = null)
+		?FieldnamesEnvironment $pEnvironment = null)
 	{
 		$this->_pExtraFieldsCollection = $pExtraFieldsCollection;
 		$this->_inactiveOnly = $inactiveOnly;

@@ -55,7 +55,7 @@ class FilterBuilderInputVariables
 	public function __construct(
 		string $module,
 		bool $fuzzySearch = false,
-		InputVariableReaderConfig $pInputVariableReaderConf = null)
+		?InputVariableReaderConfig $pInputVariableReaderConf = null)
 	{
 		$this->_module = $module;
 		$this->_fuzzySearch = $fuzzySearch;

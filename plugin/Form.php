@@ -98,7 +98,7 @@ class Form
 	 * @throws UnknownFieldException
 	 * @throws UnknownFormException
 	 */
-	public function __construct(string $formName, string $type, Container $pContainer = null)
+	public function __construct(string $formName, string $type, ?Container $pContainer = null)
 	{
 		$this->setGenericSetting('submitButtonLabel', __('Submit', 'onoffice-for-wp-websites'));
 		$this->setGenericSetting('formId', 'onoffice-form');

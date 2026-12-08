@@ -153,7 +153,7 @@ class EstateList
 	 * @throws DependencyException
 	 * @throws NotFoundException
 	 */
-	public function __construct(DataView $pDataView, EstateListEnvironment $pEnvironment = null, Container $pContainer = null)
+	public function __construct(DataView $pDataView, ?EstateListEnvironment $pEnvironment = null, ?Container $pContainer = null)
 	{
 		if ($pContainer === null) {
 			$pContainer = self::getGlobalContainer();
@@ -227,7 +227,7 @@ class EstateList
 	 * @throws HttpFetchNoResultException
 	 * @throws API\ApiClientException
 	 */
-	public function loadEstates(int $currentPage = 1, DataView $pDataListView = null)
+	public function loadEstates(int $currentPage = 1, ?DataView $pDataListView = null)
 	{
 		if ($pDataListView === null) {
 			$pDataListView = $this->_pDataView;
@@ -1031,11 +1031,12 @@ class EstateList
 		}
 
 		if (
+			isset($requestParams['sortby']) &&
 			in_array($requestParams['sortby'], $pListView->getListFieldsShowPriceOnRequest()) &&
 			$this->hasPriceOnRequestField()
 		) {
 			$sortKey = $requestParams['sortby'];
-			$sortOrder = $requestParams['sortorder'];
+			$sortOrder = $requestParams['sortorder'] ?? null;
 
 			$requestParams['sortby'] = ['preisAufAnfrage' => 'ASC', $sortKey => $sortOrder];
 		}
@@ -1479,7 +1480,7 @@ class EstateList
 	 * @param array $types
 	 * @return array
 	 */
-	public function	getEstatePictures(array $types = null)
+	public function	getEstatePictures(?array $types = null)
 	{
 		$estateId = $this->_currentEstate['id'];
 		$estateFiles = [];
@@ -1519,7 +1520,7 @@ class EstateList
 	 * @param array $options
 	 * @return string
 	 */
-	public function getEstatePictureUrl($imageId, array $options = null)
+	public function getEstatePictureUrl($imageId, ?array $options = null)
 	{
 		$currentEstate = $this->_currentEstate['id'];
 		return $this->_pEstateFiles->getEstateFileUrl($imageId, $currentEstate, $options);
@@ -1561,7 +1562,7 @@ class EstateList
 	 * @param bool $maxWidth
 	 * @return string
 	 */
-	public function getResponsiveImageSource(int $imageId, int $breakpoint, float $width = null, float $height = null, bool $maxWidth = false)
+	public function getResponsiveImageSource(int $imageId, int $breakpoint, ?float $width = null, ?float $height = null, bool $maxWidth = false)
 	{
 		$sourceTag = '<source media="(' . ($maxWidth ? 'max-width:' : 'min-width:') . $breakpoint . 'px)" srcset="';
 		$pictureOptions1 = null;

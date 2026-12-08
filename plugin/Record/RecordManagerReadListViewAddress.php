@@ -176,7 +176,7 @@ class RecordManagerReadListViewAddress
 	 *
 	 * @return bool
 	 */
-	public function checkSameName(string $name, string $id = null): bool
+	public function checkSameName(string $name, ?string $id = null): bool
 	{
 		$prefix = $this->getTablePrefix();
 		$pWpDb = $this->getWpdb();

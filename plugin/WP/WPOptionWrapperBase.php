@@ -51,7 +51,7 @@ interface WPOptionWrapperBase
 	 *
 	 */
 
-	public function updateOption(string $option, $value, bool $autoload = null): bool;
+	public function updateOption(string $option, $value, ?bool $autoload = null): bool;
 
 
 	/**

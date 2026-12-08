@@ -91,7 +91,7 @@ class WPOptionWrapperTest
 	 *
 	 */
 
-	public function updateOption(string $option, $value, bool $autoload = null): bool
+	public function updateOption(string $option, $value, ?bool $autoload = null): bool
 	{
 		if ( ! isset( $this->_options[ $option ] ) ) {
 			return $this->addOption( $option, $value );

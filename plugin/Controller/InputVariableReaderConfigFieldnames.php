@@ -48,7 +48,7 @@ class InputVariableReaderConfigFieldnames
 	 *
 	 */
 
-	public function __construct(Fieldnames $pFieldnames = null)
+	public function __construct(?Fieldnames $pFieldnames = null)
 	{
 		if ($pFieldnames === null) {
 			$pFieldsCollection = new FieldModuleCollectionDecoratorGeoPositionFrontend

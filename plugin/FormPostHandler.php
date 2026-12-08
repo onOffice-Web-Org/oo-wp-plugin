@@ -85,7 +85,12 @@ class FormPostHandler
 
 		if ($formName !== null && $formNo !== null) {
 			$pDataFormConfigFactory = new DataFormConfigurationFactory();
-			$pFormConfig = $pDataFormConfigFactory->loadByFormName($formName);
+			try {
+				$pFormConfig = $pDataFormConfigFactory->loadByFormName($formName);
+			} catch (UnknownFormException $pException) {
+				// Bots post made-up form names, nothing to handle for them
+				return;
+			}
 			$pFormPostInstance = self::getInstance($pFormConfig->getFormType());
 			$pFormPostInstance->initialCheck($pFormConfig, $formNo);
 		}

@@ -43,7 +43,7 @@ class LoggerEnvironmentDefault
 	 *
 	 */
 
-	public function __construct(UserCapabilities $pUserCapabilities = null)
+	public function __construct(?UserCapabilities $pUserCapabilities = null)
 	{
 		$this->_pUserCapabilities = $pUserCapabilities ?? new UserCapabilities();
 	}

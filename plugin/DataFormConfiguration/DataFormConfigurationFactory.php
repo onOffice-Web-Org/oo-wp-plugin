@@ -62,9 +62,9 @@ class DataFormConfigurationFactory
 	 *
 	 */
 
-	public function __construct(string $type = null,
-		RecordManagerReadForm $pRecordManagerReadForm = null,
-		GeoPositionFieldHandler $pGeoPositionFieldHandler = null)
+	public function __construct(?string $type = null,
+		?RecordManagerReadForm $pRecordManagerReadForm = null,
+		?GeoPositionFieldHandler $pGeoPositionFieldHandler = null)
 	{
 		$this->_type = $type;
 		$this->_pRecordManagerRead = $pRecordManagerReadForm ?? new RecordManagerReadForm();
@@ -214,7 +214,7 @@ class DataFormConfigurationFactory
 	 * @param array|null $row
 	 * @return void
 	 */
-	private function configureActivity(DataFormConfiguration\DataFormConfiguration $pFormConfiguration, array $row = null)
+	private function configureActivity(DataFormConfiguration\DataFormConfiguration $pFormConfiguration, ?array $row = null)
 	{
 		if (empty($row)) {
 			return;
@@ -336,7 +336,7 @@ class DataFormConfigurationFactory
 	 * @param array|null $row
 	 * @return void
 	 */
-	private function configureTask(DataFormConfiguration\DataFormConfiguration $pFormConfiguration, array $row = null)
+	private function configureTask(DataFormConfiguration\DataFormConfiguration $pFormConfiguration, ?array $row = null)
 	{
 		if (empty($row)) {
 			return;

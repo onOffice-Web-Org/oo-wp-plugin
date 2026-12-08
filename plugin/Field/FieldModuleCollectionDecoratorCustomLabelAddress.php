@@ -54,7 +54,7 @@ class FieldModuleCollectionDecoratorCustomLabelAddress
 	 * @param Container|null $pContainer
 	 * @return void
 	 */
-	public function __construct(FieldModuleCollection $pFieldModuleCollection, string $formName, Container $pContainer = null)
+	public function __construct(FieldModuleCollection $pFieldModuleCollection, string $formName, ?Container $pContainer = null)
 	{
 		parent::__construct($pFieldModuleCollection);
 		$this->_pContainer = $pContainer ?? $this->buildContainer();

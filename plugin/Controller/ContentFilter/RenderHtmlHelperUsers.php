@@ -34,7 +34,7 @@ class RenderHtmlHelperUsers
      * @param array $pDataDetail
      * @return string
      */
-    public static function renderHtmlHelperUserIfEmptyId(string $type, string $documentationLink, string $linkDetail = null, array $pDataDetail): string
+    public static function renderHtmlHelperUserIfEmptyId(string $type, string $documentationLink, ?string $linkDetail, array $pDataDetail): string
     {
         /* translators: %s: type (e.g., estate, address) */
         $title       = sprintf(__("%s list documentation", 'onoffice-for-wp-websites'), ucfirst($type));

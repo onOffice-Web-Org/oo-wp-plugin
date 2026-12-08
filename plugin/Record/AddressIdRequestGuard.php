@@ -66,7 +66,7 @@ class AddressIdRequestGuard
 	 *
 	 */
 
-	public function __construct(AddressListFactory $pAddressDetailFactory, Container $pContainer = null)
+	public function __construct(AddressListFactory $pAddressDetailFactory, ?Container $pContainer = null)
 	{
 		$this->_pAddressDetailFactory = $pAddressDetailFactory;
 		$pContainerBuilder = new ContainerBuilder;

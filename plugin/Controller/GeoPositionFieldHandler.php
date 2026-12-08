@@ -46,7 +46,7 @@ class GeoPositionFieldHandler
 	 * @param RecordManagerFactory $pRecordManagerFactory
 	 */
 	public function __construct(
-		RecordManagerFactory $pRecordManagerFactory = null)
+		?RecordManagerFactory $pRecordManagerFactory = null)
 	{
 		$this->_pRecordManagerFactory = $pRecordManagerFactory ?? new RecordManagerFactory();
 	}

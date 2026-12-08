@@ -48,8 +48,8 @@ class LinkBuilderPage
 	 */
 
 	public function __construct(
-		WPPageWrapper $pWPPageWrapper = null,
-		WPQueryWrapper $pWPQueryWrapper = null)
+		?WPPageWrapper $pWPPageWrapper = null,
+		?WPQueryWrapper $pWPQueryWrapper = null)
 	{
 		$this->_pWPQueryWrapper = $pWPQueryWrapper ?? new WPQueryWrapper();
 		$this->_pWPPageWrapper = $pWPPageWrapper ?? new WPPageWrapper();

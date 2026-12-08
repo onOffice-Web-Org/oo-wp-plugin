@@ -53,7 +53,7 @@ class FieldModuleCollectionDecoratorCustomLabelEstate
 	/** @var FieldModuleCollection */
 	private $_pFieldModuleCollection = null;
 
-	public function __construct(FieldModuleCollection $pFieldModuleCollection, $formName, string $typeList = null, Container $pContainer = null)
+	public function __construct(FieldModuleCollection $pFieldModuleCollection, $formName, ?string $typeList = null, ?Container $pContainer = null)
 	{
 		parent::__construct($pFieldModuleCollection);
 		$this->_pFieldModuleCollection = $pFieldModuleCollection;

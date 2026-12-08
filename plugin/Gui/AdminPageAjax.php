@@ -154,7 +154,7 @@ abstract class AdminPageAjax
 	 *
 	 */
 
-	protected function readFieldnamesByContent($module, FieldModuleCollection $pFieldsCollection = null): array
+	protected function readFieldnamesByContent($module, ?FieldModuleCollection $pFieldsCollection = null): array
 	{
 		$pFieldnames = new Fieldnames($pFieldsCollection ?? new FieldsCollection());
 		$pFieldnames->loadLanguage();

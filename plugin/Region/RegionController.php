@@ -59,7 +59,7 @@ class RegionController
 	 *
 	 */
 
-	public function __construct(bool $init = true, SDKWrapper $pSDKWrapper = null)
+	public function __construct(bool $init = true, ?SDKWrapper $pSDKWrapper = null)
 	{
 		$this->_pSDKWrapper = $pSDKWrapper ?? new SDKWrapper;
 
@@ -246,7 +246,7 @@ class RegionController
 	 *
 	 */
 
-	public function getRegionByKey(string $key, Region $pParentRegion = null)
+	public function getRegionByKey(string $key, ?Region $pParentRegion = null)
 	{
 		if ($pParentRegion === null) {
 			$outerLevel = $this->_regions;

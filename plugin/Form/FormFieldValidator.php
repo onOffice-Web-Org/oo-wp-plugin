@@ -151,7 +151,7 @@ class FormFieldValidator
 	 *
 	 */
 
-	private function isEmptyValue(string $fieldName, string $type = null): bool
+	private function isEmptyValue(string $fieldName, ?string $type = null): bool
 	{
 		if (FieldTypes::isMultipleSelectType($type)) {
 			$value = $this->_pRequestSanitizer->getFilteredPost($fieldName, FILTER_DEFAULT, FILTER_FORCE_ARRAY);

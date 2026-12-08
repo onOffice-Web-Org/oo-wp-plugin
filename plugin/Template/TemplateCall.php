@@ -96,7 +96,7 @@ class TemplateCall
 
 	public function __construct(
 		string $templateType = self::TEMPLATE_TYPE_EXPOSE,
-		SDKWrapper $pSDKWrapper = null)
+		?SDKWrapper $pSDKWrapper = null)
 	{
 		$this->_pSDKWrapper = $pSDKWrapper ?? new SDKWrapper();
 		$this->_templateType = $templateType;
