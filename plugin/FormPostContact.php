@@ -37,6 +37,7 @@ use onOffice\WPlugin\Types\FieldTypes;
 use onOffice\WPlugin\Factory\AddressListFactory;
 use onOffice\WPlugin\Form\NewsletterFormPostConfiguration;
 use onOffice\WPlugin\DataView\DataAddressDetailViewHandler;
+use onOffice\WPlugin\DataView\DataDetailViewHandler;
 use function sanitize_text_field;
 use function home_url;
 
@@ -105,8 +106,7 @@ class FormPostContact
 		$pFormConfig = $pFormData->getDataFormConfiguration();
 		$recipient = $pFormConfig->getRecipientByUserSelection();
 		$subject = $this->generateDefaultEmailSubject($pFormData->getFormtype(), $this->_pFormPostContactConfiguration->getNewsletterAccepted());
-		$pWPQuery = $this->_pFormPostContactConfiguration->getWPQueryWrapper()->getWPQuery();
-		$estateId = $pWPQuery->get('estate_id', null);
+		$estateId = $this->getDetailPageEstateId($pFormConfig);
 		if (!empty($pFormConfig->getSubject())) {
 			$subject = $this->generateCustomEmailSubject($pFormConfig->getSubject(), $pFormData->getFieldLabelsForEmailSubject($this->getFieldsCollection()), $estateId, $pFormConfig->getInputs());
 		}
@@ -146,6 +146,24 @@ class FormPostContact
 	}
 
 	/**
+	 * Only the form selected in the estate detail view belongs to the estate. Any other form
+	 * on a detail page (e.g. a newsletter popup in the footer) must not be linked to it.
+	 *
+	 * @param DataFormConfiguration $pFormConfig
+	 * @return int|null
+	 */
+
+	private function getDetailPageEstateId(DataFormConfiguration $pFormConfig)
+	{
+		$detailViewForm = (new DataDetailViewHandler())->getDetailView()->getShortCodeForm();
+		if ($detailViewForm === '' || $detailViewForm !== $pFormConfig->getFormName()) {
+			return null;
+		}
+
+		return $this->_pFormPostContactConfiguration->getWPQueryWrapper()->getWPQuery()->get('estate_id', null);
+	}
+
+	/**
 	 *
 	 * @param FormData $pFormData
 	 * @return void
@@ -160,8 +178,7 @@ class FormPostContact
 		$writeActivity = $pFormConfig->getWriteActivity();
 		$contactType = $pFormConfig->getContactType();
 		$enableCreateTask = $pFormConfig->getEnableCreateTask();
-		$pWPQuery = $this->_pFormPostContactConfiguration->getWPQueryWrapper()->getWPQuery();
-		$estateId = $pWPQuery->get('estate_id', null);
+		$estateId = $this->getDetailPageEstateId($pFormConfig);
 		$latestAddressIdOnEnterPrise = null;
 		if ($checkDuplicate) {
 			$latestAddressIdOnEnterPrise = $this->_pFormPostContactConfiguration->getFormAddressCreator()->getLatestAddressIdInOnOfficeEnterprise();
@@ -196,13 +213,12 @@ class FormPostContact
 		$pFormConfig = $pFormData->getDataFormConfiguration();
 		$contactType = $pFormConfig->getContactType();
 		$values = $pFormData->getValues();
-		$pWPQuery = $this->_pFormPostContactConfiguration->getWPQueryWrapper()->getWPQuery();
 		$pWPWrapper = $this->_pFormPostContactConfiguration->getWPWrapper();
 		$addressData = $pFormData->getAddressData($this->getFieldsCollection());
 		$message = $values['message'] ?? '';
 		$requestParams = [
 			'addressdata' => $addressData,
-			'estateid' => $values['Id'] ?? $pWPQuery->get('estate_id', null),
+			'estateid' => $values['Id'] ?? $this->getDetailPageEstateId($pFormConfig),
 			'message' => $message . $this->_messageDuplicateAddressData,
 			'subject' => sanitize_text_field($subject.' '.self::PORTALFILTER_IDENTIFIER),
 			'referrer' => $this->_pFormPostContactConfiguration->getReferrer(),

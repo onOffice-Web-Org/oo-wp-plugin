@@ -26,6 +26,8 @@ namespace onOffice\tests;
 use onOffice\WPlugin\Vendor\DI\Container;
 use onOffice\SDK\onOfficeSDK;
 use onOffice\WPlugin\DataFormConfiguration\DataFormConfigurationContact;
+use onOffice\WPlugin\DataView\DataDetailView;
+use onOffice\WPlugin\DataView\DataDetailViewHandler;
 use onOffice\WPlugin\Field\Collection\FieldsCollectionBuilderShort;
 use onOffice\WPlugin\Form;
 use onOffice\WPlugin\Form\FormPostConfigurationTest;
@@ -533,6 +535,7 @@ class TestClassFormPostContact
 		$pWPQuery = new WP_Query();
 		$pWPQuery->query_vars['estate_id'] = 1337;
 		$this->_pContainer->get(WPQueryWrapper::class)->method('getWPQuery')->willReturn($pWPQuery);
+		$this->setDetailViewForm('contactForm');
 		$this->mockEstateSupervisorLookupWithoutUserReadRight($this->_pSDKWrapperMocker, 1337, 3, 'testUserName');
 		$this->configureSDKWrapperForCreateAddressWithSupervisor('testUserName');
 
@@ -771,6 +774,65 @@ class TestClassFormPostContact
 	 * @return array
 	 *
 	 */
+
+	public function testOtherFormOnEstatePageSendsNoEstateId()
+	{
+		$_POST = $this->getPostVariables();
+		unset($_POST['Id'], $_POST['message'], $_POST['tmpField']);
+		$this->setEstatePage(1337);
+		$this->setDetailViewForm('inquiryForm');
+
+		$this->_pFormPostContact->initialCheck($this->getNewDataFormConfiguration(), 2);
+
+		$requests = implode("\n", $this->_pSDKWrapperMocker->getRequestArray());
+		$this->assertStringContainsString('contactaddress', $requests);
+		$this->assertStringNotContainsString('1337', $requests);
+	}
+
+
+	public function testOtherFormOnEstatePageWithoutDetailViewFormSendsNoEstateId()
+	{
+		$_POST = $this->getPostVariables();
+		unset($_POST['Id'], $_POST['message'], $_POST['tmpField']);
+		$this->setEstatePage(1337);
+
+		$this->_pFormPostContact->initialCheck($this->getNewDataFormConfiguration(), 2);
+
+		$requests = implode("\n", $this->_pSDKWrapperMocker->getRequestArray());
+		$this->assertStringContainsString('contactaddress', $requests);
+		$this->assertStringNotContainsString('1337', $requests);
+	}
+
+
+	public function testDetailViewFormWithNewsletterOnEstatePageSendsEstateIdAndNewsletter()
+	{
+		$_POST = $this->getPostVariables();
+		unset($_POST['Id'], $_POST['message'], $_POST['tmpField']);
+		$this->setEstatePage(1337);
+		$this->setDetailViewForm('contactForm');
+
+		$this->_pFormPostContact->initialCheck($this->getNewDataFormConfiguration(), 2);
+
+		$requests = implode("\n", $this->_pSDKWrapperMocker->getRequestArray());
+		$this->assertMatchesRegularExpression('/"newsletter_aktiv":true},"estateid":"?1337/', $requests);
+	}
+
+
+	private function setEstatePage(int $estateId)
+	{
+		$pWPQuery = new WP_Query();
+		$pWPQuery->query_vars['estate_id'] = $estateId;
+		$this->_pContainer->get(WPQueryWrapper::class)->method('getWPQuery')->willReturn($pWPQuery);
+	}
+
+
+	private function setDetailViewForm(string $formName)
+	{
+		$pDataDetailView = new DataDetailView();
+		$pDataDetailView->setShortCodeForm($formName);
+		update_option(DataDetailViewHandler::DEFAULT_VIEW_OPTION_KEY, $pDataDetailView);
+	}
+
 
 	private function getPostVariables(): array
 	{
