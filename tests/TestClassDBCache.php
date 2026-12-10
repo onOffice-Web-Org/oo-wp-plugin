@@ -85,6 +85,39 @@ class TestClassDBCache
 		$this->assertSame('0', $wpdb->get_var("SELECT COUNT(*) FROM $table"));
 	}
 
+	/** @dataProvider exactRequestVariations */
+	public function testExactListRequestsHaveSeparateCacheKeys(array $variation)
+	{
+		$pCache = new DBCache(['ttl' => 3600]);
+		$pMethod = new ReflectionMethod(DBCache::class, 'getParametersHashed');
+		$pMethod->setAccessible(true);
+		$base = [
+			'listname' => 'test',
+			'formatoutput' => true,
+			'outputlanguage' => 'DEU',
+			'listlimit' => 500,
+		];
+		$exact = $base + ['params_list_cache' => $base, 'listoffset' => 0, 'sortorder' => 'ASC'];
+
+		$this->assertNotSame(
+			$pMethod->invoke($pCache, ['parameters' => $exact]),
+			$pMethod->invoke($pCache, ['parameters' => array_replace($exact, $variation)])
+		);
+		$this->assertNotSame(
+			$pMethod->invoke($pCache, ['parameters' => $base]),
+			$pMethod->invoke($pCache, ['parameters' => $exact])
+		);
+	}
+
+	public function exactRequestVariations(): array
+	{
+		return [
+			'offset' => [['listoffset' => 16]],
+			'limit' => [['listlimit' => 16]],
+			'sort' => [['sortorder' => 'DESC']],
+			'fields' => [['data' => ['Id', 'objekttitel']]],
+		];
+	}
 
 	public function testCacheMaxAgeWithUnknownScheduleUsesTtl()
 	{

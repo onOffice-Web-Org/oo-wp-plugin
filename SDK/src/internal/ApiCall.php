@@ -266,6 +266,18 @@ class ApiCall
 			// 2. Check DB cache (existing logic for list-based caching)
 			$cachedResponse = $this->getFromCache($cacheParameters);
 
+			if ($cachedResponse === null && $cacheKey !== $requestKey)
+			{
+				$exactResponse = $this->getFromCache($usedParameters);
+				if ($exactResponse !== null)
+				{
+					$this->_responses[$requestId] = new Response($pRequest, $exactResponse);
+					$this->applyFreshGeoFiltering([$pRequest]);
+					self::$_inMemoryCache[$requestKey] = $this->_responses[$requestId]->getResponseData();
+					continue;
+				}
+			}
+
 			if ($cachedResponse === null)
 			{
 				if (isset($sourceRequestIdByCacheKey[$requestKey]))

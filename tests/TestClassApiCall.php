@@ -25,6 +25,10 @@ namespace onOffice\tests;
 
 use onOffice\SDK\internal\ApiCall;
 use onOffice\SDK\internal\HttpFetch;
+use onOffice\SDK\Cache\onOfficeSDKCache;
+use onOffice\WPlugin\Cache\DBCache;
+use onOffice\WPlugin\Installer\DatabaseChanges;
+use onOffice\WPlugin\WP\WPOptionWrapperTest;
 use ReflectionMethod;
 use ReflectionProperty;
 use WP_UnitTestCase;
@@ -143,6 +147,130 @@ class TestClassApiCall
 
 		$this->assertSame([1], $this->recordIds($pApiCall->getResponse($first)));
 		$this->assertSame([2], $this->recordIds($pApiCall->getResponse($second)));
+	}
+
+	public function testSearchCacheIsReusedAcrossPageLoadsWithoutAWarmedList()
+	{
+		$pCache = $this->createDatabaseCache();
+		$result = $this->buildRecordsResult([11, 12]);
+		$result['cacheable'] = true;
+		$pHttpFetch = $this->buildHttpFetch([$result], $this->once());
+
+		for ($pageLoad = 0; $pageLoad < 3; $pageLoad++) {
+			$this->resetInMemoryCache();
+			$pApiCall = new ApiCall();
+			$pApiCall->addCache($pCache);
+			$id = $this->queueSearch($pApiCall, $this->buildListCacheParameters(),
+				['vermarktungsart' => [['op' => 'in', 'val' => ['kauf']]]]);
+			$pApiCall->sendRequests('someToken', 'someSecret', $pHttpFetch);
+
+			$this->assertSame([11, 12], $this->recordIds($pApiCall->getResponse($id)));
+		}
+	}
+
+	public function testPartialSearchResponsesAreNotPersisted()
+	{
+		global $wpdb;
+		$pCache = $this->createDatabaseCache();
+		$results = [];
+		foreach ([[11, 12], [21, 22]] as $ids) {
+			$result = $this->buildRecordsResult($ids);
+			$result['cacheable'] = true;
+			$result['data']['meta']['cntabsolute'] = 4;
+			$results[] = $result;
+		}
+
+		foreach ([0, 2, 0, 2] as $offset) {
+			$this->resetInMemoryCache();
+			$pApiCall = new ApiCall();
+			$pApiCall->addCache($pCache);
+			$base = $this->buildListCacheParameters();
+			$params = $base;
+			$params['filter']['vermarktungsart'] = [['op' => 'in', 'val' => ['kauf']]];
+			$params['listlimit'] = 2;
+			$params['listoffset'] = $offset;
+			$params['params_list_cache'] = $base;
+			$id = $pApiCall->callByRawData('read', '', null, 'estate', $params);
+			$pHttpFetch = $this->buildHttpFetch([$results[$offset / 2]], $this->once());
+			$pApiCall->sendRequests('someToken', 'someSecret', $pHttpFetch);
+
+			$this->assertSame($offset === 0 ? [11, 12] : [21, 22],
+				$this->recordIds($pApiCall->getResponse($id)));
+		}
+		$this->assertSame('0', $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}oo_plugin_cache"));
+	}
+
+	public function testWarmedListTakesPrecedenceOverAnExactCachedSearch()
+	{
+		$pCache = $this->createDatabaseCache();
+		$base = $this->buildListCacheParameters();
+		$pApiCall = new ApiCall();
+		$pApiCall->addCache($pCache);
+		$this->queueSearch($pApiCall, $base, []);
+		$result = $this->buildRecordsResult([11]);
+		$result['cacheable'] = true;
+		$pApiCall->sendRequests('someToken', 'someSecret', $this->buildHttpFetch([$result], $this->once()));
+		$pCache->write(['parameters' => $base], serialize($this->buildRecordsResult([22])));
+
+		$this->resetInMemoryCache();
+		$pApiCall = new ApiCall();
+		$pApiCall->addCache($pCache);
+		$id = $this->queueSearch($pApiCall, $base, []);
+		$pApiCall->sendRequests('someToken', 'someSecret', $this->buildHttpFetch([], $this->never()));
+
+		$this->assertSame([22], $this->recordIds($pApiCall->getResponse($id)));
+	}
+
+	public function testExpiredExactSearchIsFetchedAgain()
+	{
+		global $wpdb;
+		$pCache = $this->createDatabaseCache();
+
+		foreach ([[11], [22]] as $expectedIds) {
+			$this->resetInMemoryCache();
+			$pApiCall = new ApiCall();
+			$pApiCall->addCache($pCache);
+			$id = $this->queueSearch($pApiCall, $this->buildListCacheParameters(), []);
+			$result = $this->buildRecordsResult($expectedIds);
+			$result['cacheable'] = true;
+			$pApiCall->sendRequests('someToken', 'someSecret', $this->buildHttpFetch([$result], $this->once()));
+			$this->assertSame($expectedIds, $this->recordIds($pApiCall->getResponse($id)));
+			$wpdb->query("UPDATE {$wpdb->prefix}oo_plugin_cache SET cache_created = '2020-01-01 00:00:00'");
+		}
+	}
+
+	public function testExactGeoSearchIsFilteredOnDatabaseAndMemoryHits()
+	{
+		$pCache = $this->createDatabaseCache();
+		$result = $this->buildRecordsResult([11, 22]);
+		$result['cacheable'] = true;
+		$result['data']['records'][0]['elements'] += ['laengengrad' => 7.01, 'breitengrad' => 51.01];
+		$result['data']['records'][1]['elements'] += ['laengengrad' => 11.0, 'breitengrad' => 53.0];
+		$pHttpFetch = $this->buildHttpFetch([$result], $this->once());
+
+		foreach ([true, true, false] as $newPageLoad) {
+			if ($newPageLoad) {
+				$this->resetInMemoryCache();
+			}
+			$pApiCall = new ApiCall();
+			$pApiCall->addCache($pCache);
+			$id = $this->queueSearch($pApiCall, $this->buildListCacheParameters(),
+				['geo' => [['op' => 'geo', 'val' => 10, 'loc' => '7.0,51.0']]]);
+			$pApiCall->sendRequests('someToken', 'someSecret', $pHttpFetch);
+
+			$this->assertSame([11], $this->recordIds($pApiCall->getResponse($id)));
+		}
+	}
+
+	private function createDatabaseCache(): DBCache
+	{
+		global $wpdb;
+		$pChanges = new DatabaseChanges(new WPOptionWrapperTest(), $wpdb);
+		$pMethod = new ReflectionMethod(DatabaseChanges::class, 'getCreateQueryCache');
+		$pMethod->setAccessible(true);
+		$wpdb->query(str_replace('CREATE TABLE ', 'CREATE TABLE IF NOT EXISTS ', $pMethod->invoke($pChanges)));
+
+		return new DBCache(['ttl' => 3600], $wpdb);
 	}
 
 
