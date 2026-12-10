@@ -87,7 +87,8 @@ class DBCache
 	private function getParametersHashed( array $parameters )
 	{
 		$parametersSerialized = $this->getParametersSerialized( $parameters );
-		if(isset($parameters['parameters']['listname']))
+		// Exact frontend responses must also distinguish pagination, sorting and requested fields.
+		if(isset($parameters['parameters']['listname']) && !isset($parameters['parameters']['params_list_cache']))
 		{
 			$hashParts = [
 				$parameters['parameters']['listname'],
