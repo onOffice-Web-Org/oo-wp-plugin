@@ -48,6 +48,7 @@ use onOffice\WPlugin\Field\DistinctFieldsHandler;
 use onOffice\WPlugin\Field\FieldModuleCollectionDecoratorGeoPositionFrontend;
 use onOffice\WPlugin\Field\OutputFields;
 use onOffice\WPlugin\Field\UnknownFieldException;
+use onOffice\WPlugin\Field\PriceFormatService;
 use onOffice\WPlugin\Filter\DefaultFilterBuilder;
 use onOffice\WPlugin\Filter\GeoSearchBuilder;
 use onOffice\WPlugin\Types\FieldsCollection;
@@ -1774,6 +1775,7 @@ class EstateList
 			? $pDataView->getRangeFieldDisplayModes()
 			: [];
 		$result = [];
+		$hasThousandSeparator = !empty($pContainer->get(PriceFormatService::class)->getThousandSeparator());
 		foreach ($fieldsValues as $field => $value) {
 			$result[$field] = $pFieldsCollection->getFieldByKeyUnsafe($field)
 				->getAsRow();
@@ -1783,7 +1785,7 @@ class EstateList
 			$result[$field]['rangeFieldDisplayMode'] = $allDisplayModes[$field] ?? 'range';
 			if (
 				in_array($field, InputVariableReaderFormatter::APPLY_THOUSAND_SEPARATOR_FIELDS) &&
-				!empty(get_option('onoffice-settings-thousand-separator-custom'))
+				$hasThousandSeparator
 			) {
 				$result[$field]['is-apply-thousand-separator'] = true;
 			}

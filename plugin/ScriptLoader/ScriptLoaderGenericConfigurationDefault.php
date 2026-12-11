@@ -366,7 +366,6 @@ class ScriptLoaderGenericConfigurationDefault
 			case 'onoffice-apply-thousand-separator':
 				$pPriceFormatService = new PriceFormatService();
 				wp_localize_script('onoffice-apply-thousand-separator', 'onoffice_apply_thousand_separator', [
-					'thousand_separator_format' => get_option('onoffice-settings-thousand-separator'),
 					'thousand_separator' => $pPriceFormatService->getThousandSeparator(),
 					'decimal_separator' => $pPriceFormatService->getDecimalSeparator(),
 					'currency_position' => $pPriceFormatService->getCurrencyPosition(),
