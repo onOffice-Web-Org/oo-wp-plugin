@@ -97,8 +97,9 @@ class InputVariableReader
 	public function getFieldValueFormatted(string $fieldInput)
 	{
 		$fieldType = $this->getFieldType($fieldInput);
+		$hasThousandSeparator = in_array($fieldInput, InputVariableReaderFormatter::APPLY_THOUSAND_SEPARATOR_FIELDS);
 		$value = $this->getFieldValue($fieldInput);
-		$valueFormatted = $this->formatValue($value, $fieldType);
+		$valueFormatted = $this->formatValue($value, $fieldType, $hasThousandSeparator);
 		return $valueFormatted;
 	}
 
@@ -108,14 +109,15 @@ class InputVariableReader
 	 * @param string|array|float $value
 	 * @param string $type
 	 * @return string|array
+	 * @param bool $hasThousandSeparator
 	 *
 	 */
 
-	private function formatValue($value, string $type)
+	private function formatValue($value, string $type, bool $hasThousandSeparator)
 	{
 		$pFormatter = new InputVariableReaderFormatter(new PriceFormatService());
 
-		return $pFormatter->formatValue($value, $type);
+		return $pFormatter->formatValue($value, $type, $hasThousandSeparator);
 	}
 
 
