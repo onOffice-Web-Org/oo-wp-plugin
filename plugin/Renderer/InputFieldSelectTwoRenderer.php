@@ -26,6 +26,9 @@ class InputFieldSelectTwoRenderer extends InputFieldSelectRenderer
 	/** @var boolean */
 	private $_multiple = true;
 
+	/** @var array */
+	private $_valuesDeletedInOnOffice = [];
+
 	/**
 	 * @return void
 	 */
@@ -70,11 +73,18 @@ class InputFieldSelectTwoRenderer extends InputFieldSelectRenderer
 				) {
 					$selected = 'selected="selected"';
 				}
-				$output .= '<option value="'.esc_html($key).'" '.$selected.'>'.esc_html($label).'</option>';
+				$deleted = in_array($key, $this->_valuesDeletedInOnOffice, true)
+					? ' data-oo-deleted="1" style="color:red;"' : '';
+				$output .= '<option value="'.esc_html($key).'" '.$selected.$deleted.'>'.esc_html($label).'</option>';
 			}
 		}
 
 		$output .= '</select>';
+
+		// select2 fields only get a hint for errors so far, e.g. contact types deleted in onOffice
+		if ($this->getHint() !== '') {
+			$output .= '<div class="notice notice-error inline"><p>'.esc_html($this->getHint()).'</p></div>';
+		}
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $output is built with escaped values above
         echo $output;
@@ -91,5 +101,11 @@ class InputFieldSelectTwoRenderer extends InputFieldSelectRenderer
 	 */
 	public function setMultiple($multiple)
 	{ $this->_multiple = $multiple; }
+
+	/**
+	 * @param array $valuesDeletedInOnOffice
+	 */
+	public function setValuesDeletedInOnOffice(array $valuesDeletedInOnOffice)
+	{ $this->_valuesDeletedInOnOffice = $valuesDeletedInOnOffice; }
 
 }

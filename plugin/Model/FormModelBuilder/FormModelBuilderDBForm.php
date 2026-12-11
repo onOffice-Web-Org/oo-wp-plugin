@@ -547,13 +547,27 @@ class FormModelBuilderDBForm
         if($availableContactType === null){
 			$pInputModelFormContactType->setFieldInactive(true);
 		}else{
-			$pInputModelFormContactType->setValuesAvailable($availableContactType);
 			$pInputModelFormContactType->setIsMulti(true);
 			$selectedValue = $this->getValue($field);
 			if (is_null($selectedValue)) {
 				$selectedValue = [];
 			}
+			$deletedContactTypes = $availableContactType === [] ? [] :
+				array_values(array_diff((array) $selectedValue, array_keys($availableContactType)));
+			foreach ($deletedContactTypes as $contactType) {
+				// keep it visible and selected, otherwise it silently vanishes from the select
+				$availableContactType[$contactType] = $contactType.' ('.__('Deleted in onOffice', 'onoffice-for-wp-websites').')';
+			}
+			$pInputModelFormContactType->setValuesAvailable($availableContactType);
+			$pInputModelFormContactType->setValuesDeletedInOnOffice($deletedContactTypes);
 			$pInputModelFormContactType->setValue($selectedValue);
+			// the remaining contact types are still sent, so only warn if none is left
+			if ($deletedContactTypes !== [] && count($deletedContactTypes) === count((array) $selectedValue)) {
+				$pInputModelFormContactType->setHintHtml(_n(
+					'The selected contact type was deactivated or deleted in onOffice. New addresses are currently created without a contact type. Please select an existing contact type.',
+					'The selected contact types were deactivated or deleted in onOffice. New addresses are currently created without a contact type. Please select an existing contact type.',
+					count($deletedContactTypes), 'onoffice-for-wp-websites'));
+			}
 		}
 
         return $pInputModelFormContactType;

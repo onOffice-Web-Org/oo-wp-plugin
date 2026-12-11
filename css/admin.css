@@ -561,6 +561,22 @@ body #post-head-content p.wp-clearfix:nth-child(1) {
 	margin-bottom: 0;
 }
 
+/* wrap long entries instead of overflowing the box, e.g. contact types deleted in onOffice */
+.oo-poststuff .custom-input-field .select2 .select2-selection--multiple {
+	flex-wrap: wrap;
+}
+
+.oo-poststuff .custom-input-field .select2 .select2-selection .select2-selection__rendered {
+	max-width: 100%;
+}
+
+.oo-poststuff .custom-input-field .select2 .select2-selection .select2-selection__choice {
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: break-word;
+	height: auto;
+}
+
 /** fix shortened Placeholder in multiselect */
 .oo-poststuff .custom-input-field .select2 .select2-selection .select2-search__field {
 	width: auto !important;

@@ -95,4 +95,12 @@ class Logger
 	{
 		$this->_pEnvironment->log('[onOffice-Plugin]: '.strval($pException));
 	}
+
+	/**
+	 * @param string $message
+	 */
+	public function logWarning(string $message)
+	{
+		$this->_pEnvironment->log('[onOffice-Plugin] Warning: '.$message);
+	}
 }

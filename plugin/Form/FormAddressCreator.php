@@ -40,6 +40,7 @@ use onOffice\WPlugin\SDKWrapper;
 use onOffice\WPlugin\Types\FieldsCollection;
 use onOffice\WPlugin\Types\FieldTypes;
 use onOffice\WPlugin\Language;
+use onOffice\WPlugin\Utility\Logger;
 
 /**
  *
@@ -52,16 +53,22 @@ class FormAddressCreator
 	/** @var FieldsCollectionBuilderShort */
 	private $_pFieldsCollectionBuilderShort;
 
+	/** @var Logger */
+	private $_pLogger;
+
 	/**
 	 * @param SDKWrapper $pSDKWrapper
 	 * @param FieldsCollectionBuilderShort $pFieldsCollectionBuilderShort
+	 * @param Logger|null $pLogger
 	 */
 	public function __construct(
 		SDKWrapper $pSDKWrapper,
-		FieldsCollectionBuilderShort $pFieldsCollectionBuilderShort)
+		FieldsCollectionBuilderShort $pFieldsCollectionBuilderShort,
+		?Logger $pLogger = null)
 	{
 		$this->_pSDKWrapper = $pSDKWrapper;
 		$this->_pFieldsCollectionBuilderShort = $pFieldsCollectionBuilderShort;
+		$this->_pLogger = $pLogger ?? new Logger();
 	}
 
 	/**
@@ -87,12 +94,7 @@ class FormAddressCreator
 			$requestParams['noOverrideByDuplicate'] = true;
 		}
 
-		$addressFields = $this->getAddressFields();
-		if(!isset($addressFields['ArtDaten'])){
-			//Field is not active
-			$contactType = [];
-		}
-
+		$contactType = $this->filterAvailableContactTypes($contactType);
 		if (!empty($contactType)) {
 			$requestParams['ArtDaten'] = $contactType;
 		}
@@ -188,6 +190,40 @@ class FormAddressCreator
 		$pFieldsCollection = new FieldsCollection();
 		$this->_pFieldsCollectionBuilderShort->addFieldsAddressEstate($pFieldsCollection);
 		return $pFieldsCollection->getFieldsByModule('address');
+	}
+
+	/**
+	 * Drops contact types that onOffice no longer offers: the API rejects the whole address
+	 * with "Invalid multiselect key" (76) and the lead would be lost.
+	 *
+	 * @param array $contactTypes keys of ArtDaten as saved in the form
+	 * @return array the keys that still exist in onOffice
+	 * @throws DependencyException
+	 * @throws NotFoundException
+	 */
+	public function filterAvailableContactTypes(array $contactTypes): array
+	{
+		if ($contactTypes === []) {
+			return [];
+		}
+
+		$addressFields = $this->getAddressFields();
+		if (!isset($addressFields['ArtDaten'])) {
+			// Field is not active
+			return [];
+		}
+
+		$permittedValues = $addressFields['ArtDaten']->getPermittedvalues();
+		$available = array_values(array_filter($contactTypes, function ($contactType) use ($permittedValues) {
+			return array_key_exists($contactType, $permittedValues);
+		}));
+		$removed = array_diff($contactTypes, $available);
+		if ($removed !== []) {
+			$this->_pLogger->logWarning('Contact type(s) not available in onOffice, not sent: '
+				.implode(', ', $removed));
+		}
+
+		return $available;
 	}
 
 	/**

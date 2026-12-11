@@ -95,6 +95,7 @@ class TestClassFormPostContact
 		$this->_pContainer->set(Form\FormPostContactConfiguration::class, autowire(FormPostContactConfigurationTest::class));
 		$this->_pContainer->set(WPQueryWrapper::class, $pWPQueryWrapper);
 		$this->_pContainer->set(Logger::class, $pLogger);
+		$this->_pContainer->set(Form\FormAddressCreator::class, autowire()->constructorParameter('pLogger', $pLogger));
 		$this->_pContainer->set(FieldsCollectionBuilderShort::class, $this->_pFieldsCollectionBuilderShort);
 		$this->_pContainer->get(Form\FormPostContactConfiguration::class)->setNewsletterAccepted(true);
 
@@ -143,6 +144,7 @@ class TestClassFormPostContact
 
 				$pFieldArtDaten = new Field('ArtDaten', onOfficeSDK::MODULE_ADDRESS);
 				$pFieldArtDaten->setType(FieldTypes::FIELD_TYPE_MULTISELECT);
+				$pFieldArtDaten->setPermittedvalues(['Owner' => 'Owner', 'Customer' => 'Customer']);
 				$pFieldsCollection->addField($pFieldArtDaten);
 
 				$pFieldAgbAkzeptiert = new Field('AGB_akzeptiert', onOfficeSDK::MODULE_ADDRESS);
@@ -545,6 +547,28 @@ class TestClassFormPostContact
 		$this->assertStringContainsString('"Benutzer":"testUserName"', $requests);
 		$this->assertStringContainsString('contactaddress', $requests);
 		$this->assertFalse($this->hasUserResourceRequest($this->_pSDKWrapperMocker));
+	}
+
+
+	/**
+	 *
+	 */
+
+	public function testSendWithNewAddressAndContactTypeDeletedInOnOffice()
+	{
+		// without 'message': a filled message field is treated as honeypot and nothing is sent
+		$_POST = $this->getPostVariables();
+		unset($_POST['message']);
+		$_POST['tmpField'] = 'content';
+
+		$pDataFormConfiguration = $this->getNewDataFormConfiguration();
+		$pDataFormConfiguration->setCreateAddress(true);
+		$pDataFormConfiguration->setContactTypeField(['Owner', 'Customer', 'indMulti1974Select5944']);
+		$this->_pFormPostContact->initialCheck($pDataFormConfiguration, 2);
+
+		// the address mock only answers a request with ArtDaten ['Owner', 'Customer']
+		$pFormData = $this->_pFormPostContact->getFormDataInstance('contactForm', 2);
+		$this->assertEquals(FormPost::MESSAGE_SUCCESS, $pFormData->getStatus());
 	}
 
 
