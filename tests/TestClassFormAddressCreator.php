@@ -33,6 +33,8 @@ use onOffice\WPlugin\FormData;
 use onOffice\WPlugin\Types\Field;
 use onOffice\WPlugin\Types\FieldsCollection;
 use onOffice\WPlugin\Types\FieldTypes;
+use onOffice\WPlugin\Utility\Logger;
+use onOffice\WPlugin\Utility\LoggerEnvironment;
 use onOffice\tests\Mocks\EstateSupervisorLookupMocker;
 use WP_UnitTestCase;
 
@@ -120,6 +122,7 @@ class TestClassFormAddressCreator
 
 				$pFieldArtDaten = new Field('ArtDaten', onOfficeSDK::MODULE_ADDRESS);
 				$pFieldArtDaten->setType(FieldTypes::FIELD_TYPE_MULTISELECT);
+				$pFieldArtDaten->setPermittedvalues(['Admin' => 'Admin', 'Customer' => 'Customer']);
 				$pFieldsCollection->addField($pFieldArtDaten);
 
 				return $this->_pFieldsCollectionBuilderShort;
@@ -186,6 +189,54 @@ class TestClassFormAddressCreator
 		$pFormData = $this->createFormData();
 		$result = $this->_pSubject->createOrCompleteAddress($pFormData, false, ['Admin']);
 		$this->assertEquals(1, $result);
+	}
+
+	public function testCreateOrCompleteAddressDropsContactTypeDeletedInOnOffice()
+	{
+		$this->useLoggerExpectingWarningFor('indMulti1974Select5944');
+		// the mock only answers a request with ArtDaten ['Admin']
+		$this->configureSDKWrapperMockerForAddressCreationWithContactType(1);
+
+		$result = $this->_pSubject->createOrCompleteAddress($this->createFormData(), false,
+			['Admin', 'indMulti1974Select5944']);
+
+		$this->assertEquals(1, $result);
+	}
+
+	public function testCreateOrCompleteAddressWithOnlyDeletedContactTypesSendsNoContactType()
+	{
+		$this->useLoggerExpectingWarningFor('indMulti1974Select5944');
+		// the mock only answers a request without ArtDaten
+		$this->configureSDKWrapperMockerForAddressCreation(2);
+
+		$result = $this->_pSubject->createOrCompleteAddress($this->createFormData(), false,
+			['indMulti1974Select5944']);
+
+		$this->assertEquals(2, $result);
+	}
+
+	public function testFilterAvailableContactTypesKeepsExistingOnes()
+	{
+		$pLoggerEnvironment = $this->createMock(LoggerEnvironment::class);
+		$pLoggerEnvironment->expects($this->never())->method('log');
+		$this->_pSubject = new FormAddressCreator($this->_pSDKWrapper, $this->_pFieldsCollectionBuilderShort,
+			new Logger($pLoggerEnvironment));
+
+		$this->assertSame(['Admin', 'Customer'],
+			$this->_pSubject->filterAvailableContactTypes(['Admin', 'Customer']));
+		$this->assertSame([], $this->_pSubject->filterAvailableContactTypes([]));
+	}
+
+	/**
+	 * @param string $removedContactType
+	 */
+	private function useLoggerExpectingWarningFor(string $removedContactType)
+	{
+		$pLoggerEnvironment = $this->createMock(LoggerEnvironment::class);
+		$pLoggerEnvironment->expects($this->once())->method('log')
+			->with($this->stringContains($removedContactType));
+		$this->_pSubject = new FormAddressCreator($this->_pSDKWrapper, $this->_pFieldsCollectionBuilderShort,
+			new Logger($pLoggerEnvironment));
 	}
 
 

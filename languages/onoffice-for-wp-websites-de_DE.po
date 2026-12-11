@@ -1919,3 +1919,11 @@ msgstr "Ansprechpartner zusätzlich als Betreuer eintragen"
 
 msgid "Assigns the contact person of this page not only as the contact, but also as the supervisor for both the created property and the created contact."
 msgstr "Trägt den Ansprechpartner dieser Seite nicht nur als Kontaktperson, sondern auch als Betreuer für die neu erstellte Immobilie und den neuen Kontakt ein."
+
+msgid "Deleted in onOffice"
+msgstr "In onOffice gelöscht"
+
+msgid "The selected contact type no longer exists in onOffice. New addresses are currently created without a contact type. Please select an existing contact type."
+msgid_plural "The selected contact types no longer exist in onOffice. New addresses are currently created without a contact type. Please select an existing contact type."
+msgstr[0] "Die ausgewählte Kontaktart gibt es in onOffice nicht mehr. Neue Adressen werden aktuell ohne Kontaktart angelegt. Bitte wählen Sie eine vorhandene Kontaktart aus."
+msgstr[1] "Die ausgewählten Kontaktarten gibt es in onOffice nicht mehr. Neue Adressen werden aktuell ohne Kontaktart angelegt. Bitte wählen Sie eine vorhandene Kontaktart aus."

@@ -237,6 +237,69 @@ class TestClassFormModelBuilderDBForm
 		$pInputModelDB = $pInstance->createInputModelContactType();
 		$this->assertInstanceOf(InputModelDB::class, $pInputModelDB);
 		$this->assertEquals($pInputModelDB->getHtmlType(), 'select2');
+		// no contact types from onOffice (e.g. no API access): nothing is marked as missing
+		$this->assertSame([], $pInputModelDB->getValuesDeletedInOnOffice());
+		$this->assertNull($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelContactType
+	 */
+	public function testCreateInputModelContactTypeKeepsContactTypeDeletedInOnOffice()
+	{
+		$pInputModelDB = $this->createInputModelContactTypeFor(['Interessent Kauf', 'indMulti1974Select5944']);
+
+		$valuesAvailable = $pInputModelDB->getValuesAvailable();
+		$this->assertSame('Interessent Kauf', $valuesAvailable['Interessent Kauf']);
+		$this->assertArrayHasKey('indMulti1974Select5944', $valuesAvailable);
+		$this->assertStringStartsWith('indMulti1974Select5944 (', $valuesAvailable['indMulti1974Select5944']);
+		$this->assertSame(['Interessent Kauf', 'indMulti1974Select5944'], $pInputModelDB->getValue());
+		$this->assertSame(['indMulti1974Select5944'], $pInputModelDB->getValuesDeletedInOnOffice());
+		// 'Interessent Kauf' is still sent, so there is nothing to warn about
+		$this->assertNull($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelContactType
+	 */
+	public function testCreateInputModelContactTypeWithOnlyDeletedContactTypes()
+	{
+		$pInputModelDB = $this->createInputModelContactTypeFor(['indMulti1974Select5944']);
+
+		$this->assertSame(['indMulti1974Select5944'], $pInputModelDB->getValuesDeletedInOnOffice());
+		// no contact type is sent at all, so the form must be fixed
+		$this->assertNotEmpty($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelContactType
+	 */
+	public function testCreateInputModelContactTypeWithExistingContactTypes()
+	{
+		$pInputModelDB = $this->createInputModelContactTypeFor(['Interessent Kauf']);
+
+		$this->assertSame(['Interessent Kauf' => 'Interessent Kauf', 'Eigentümer' => 'Owner'],
+			$pInputModelDB->getValuesAvailable());
+		$this->assertSame([], $pInputModelDB->getValuesDeletedInOnOffice());
+		$this->assertNull($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @param array $selectedContactTypes
+	 * @return InputModelDB
+	 */
+	private function createInputModelContactTypeFor(array $selectedContactTypes): InputModelDB
+	{
+		$pInstance = $this->getMockBuilder(FormModelBuilderDBForm::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['getInputModelDBFactory', 'getValue', 'getDataContactType'])
+			->getMock();
+		$pInstance->method('getInputModelDBFactory')->willReturn($this->_pInputModelFactoryDBEntry);
+		$pInstance->method('getValue')->willReturn($selectedContactTypes);
+		$pInstance->method('getDataContactType')
+			->willReturn(['Interessent Kauf' => 'Interessent Kauf', 'Eigentümer' => 'Owner']);
+
+		return $pInstance->createInputModelContactType();
 	}
 
 	/**

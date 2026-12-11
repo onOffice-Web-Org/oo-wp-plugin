@@ -122,6 +122,9 @@ abstract class InputModelBase
 	/** @var array */
 	private $_valuesAvailable = array();
 
+	/** @var array keys of $_valuesAvailable that no longer exist in onOffice */
+	private $_valuesDeletedInOnOffice = [];
+
 	/** @var bool */
 	private $_isMulti = false;
 
@@ -249,6 +252,14 @@ abstract class InputModelBase
 	/** @param array $valuesAvailable */
 	public function setValuesAvailable($valuesAvailable)
 		{ $this->_valuesAvailable = $valuesAvailable; }
+
+	/** @return array */
+	public function getValuesDeletedInOnOffice(): array
+		{ return $this->_valuesDeletedInOnOffice; }
+
+	/** @param array $valuesDeletedInOnOffice */
+	public function setValuesDeletedInOnOffice(array $valuesDeletedInOnOffice)
+		{ $this->_valuesDeletedInOnOffice = $valuesDeletedInOnOffice; }
 
 	/** @param bool $isMulti */
 	public function setIsMulti($isMulti)
