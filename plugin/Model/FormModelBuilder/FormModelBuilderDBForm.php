@@ -564,8 +564,8 @@ class FormModelBuilderDBForm
 			// the remaining contact types are still sent, so only warn if none is left
 			if ($deletedContactTypes !== [] && count($deletedContactTypes) === count((array) $selectedValue)) {
 				$pInputModelFormContactType->setHintHtml(_n(
-					'The selected contact type no longer exists in onOffice. New addresses are currently created without a contact type. Please select an existing contact type.',
-					'The selected contact types no longer exist in onOffice. New addresses are currently created without a contact type. Please select an existing contact type.',
+					'The selected contact type was deactivated or deleted in onOffice. New addresses are currently created without a contact type. Please select an existing contact type.',
+					'The selected contact types were deactivated or deleted in onOffice. New addresses are currently created without a contact type. Please select an existing contact type.',
 					count($deletedContactTypes), 'onoffice-for-wp-websites'));
 			}
 		}

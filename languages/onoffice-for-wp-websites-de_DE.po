@@ -1923,7 +1923,7 @@ msgstr "Trägt den Ansprechpartner dieser Seite nicht nur als Kontaktperson, son
 msgid "Deleted in onOffice"
 msgstr "In onOffice gelöscht"
 
-msgid "The selected contact type no longer exists in onOffice. New addresses are currently created without a contact type. Please select an existing contact type."
-msgid_plural "The selected contact types no longer exist in onOffice. New addresses are currently created without a contact type. Please select an existing contact type."
-msgstr[0] "Die ausgewählte Kontaktart gibt es in onOffice nicht mehr. Neue Adressen werden aktuell ohne Kontaktart angelegt. Bitte wählen Sie eine vorhandene Kontaktart aus."
-msgstr[1] "Die ausgewählten Kontaktarten gibt es in onOffice nicht mehr. Neue Adressen werden aktuell ohne Kontaktart angelegt. Bitte wählen Sie eine vorhandene Kontaktart aus."
+msgid "The selected contact type was deactivated or deleted in onOffice. New addresses are currently created without a contact type. Please select an existing contact type."
+msgid_plural "The selected contact types were deactivated or deleted in onOffice. New addresses are currently created without a contact type. Please select an existing contact type."
+msgstr[0] "Die ausgewählte Kontaktart wurde in onOffice deaktiviert oder gelöscht. Neue Adressen werden aktuell ohne Kontaktart angelegt. Bitte wählen Sie eine vorhandene Kontaktart aus."
+msgstr[1] "Die ausgewählten Kontaktarten wurden in onOffice deaktiviert oder gelöscht. Neue Adressen werden aktuell ohne Kontaktart angelegt. Bitte wählen Sie eine vorhandene Kontaktart aus."
