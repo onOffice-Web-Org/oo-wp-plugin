@@ -40,7 +40,6 @@ use onOffice\WPlugin\SDKWrapper;
 use onOffice\WPlugin\Types\FieldsCollection;
 use onOffice\WPlugin\Types\FieldTypes;
 use onOffice\WPlugin\Language;
-use onOffice\WPlugin\Utility\Logger;
 
 /**
  *
@@ -53,22 +52,16 @@ class FormAddressCreator
 	/** @var FieldsCollectionBuilderShort */
 	private $_pFieldsCollectionBuilderShort;
 
-	/** @var Logger */
-	private $_pLogger;
-
 	/**
 	 * @param SDKWrapper $pSDKWrapper
 	 * @param FieldsCollectionBuilderShort $pFieldsCollectionBuilderShort
-	 * @param Logger|null $pLogger
 	 */
 	public function __construct(
 		SDKWrapper $pSDKWrapper,
-		FieldsCollectionBuilderShort $pFieldsCollectionBuilderShort,
-		?Logger $pLogger = null)
+		FieldsCollectionBuilderShort $pFieldsCollectionBuilderShort)
 	{
 		$this->_pSDKWrapper = $pSDKWrapper;
 		$this->_pFieldsCollectionBuilderShort = $pFieldsCollectionBuilderShort;
-		$this->_pLogger = $pLogger ?? new Logger();
 	}
 
 	/**
@@ -194,7 +187,8 @@ class FormAddressCreator
 
 	/**
 	 * Drops contact types that onOffice no longer offers: the API rejects the whole address
-	 * with "Invalid multiselect key" (76) and the lead would be lost.
+	 * with "Invalid multiselect key" (76) and the lead would be lost. Not logged, like fields
+	 * deactivated in onOffice; the form settings mark them instead.
 	 *
 	 * @param array $contactTypes keys of ArtDaten as saved in the form
 	 * @return array the keys that still exist in onOffice
@@ -220,16 +214,9 @@ class FormAddressCreator
 		}
 		// FieldLoaderGeneric only hides it from the form settings
 		$permittedValues[FieldLoaderGeneric::CONTACT_TYPE_SYSTEM_USER] = FieldLoaderGeneric::CONTACT_TYPE_SYSTEM_USER;
-		$available = array_values(array_filter($contactTypes, function ($contactType) use ($permittedValues) {
+		return array_values(array_filter($contactTypes, function ($contactType) use ($permittedValues) {
 			return array_key_exists($contactType, $permittedValues);
 		}));
-		$removed = array_diff($contactTypes, $available);
-		if ($removed !== []) {
-			$this->_pLogger->logWarning('Contact type(s) not available in onOffice, not sent: '
-				.implode(', ', $removed));
-		}
-
-		return $available;
 	}
 
 	/**

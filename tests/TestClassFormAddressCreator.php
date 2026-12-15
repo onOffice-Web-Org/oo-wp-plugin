@@ -33,8 +33,6 @@ use onOffice\WPlugin\FormData;
 use onOffice\WPlugin\Types\Field;
 use onOffice\WPlugin\Types\FieldsCollection;
 use onOffice\WPlugin\Types\FieldTypes;
-use onOffice\WPlugin\Utility\Logger;
-use onOffice\WPlugin\Utility\LoggerEnvironment;
 use onOffice\tests\Mocks\EstateSupervisorLookupMocker;
 use WP_UnitTestCase;
 
@@ -196,7 +194,6 @@ class TestClassFormAddressCreator
 
 	public function testCreateOrCompleteAddressDropsContactTypeDeletedInOnOffice()
 	{
-		$this->useLoggerExpectingWarningFor('indMulti1974Select5944');
 		// the mock only answers a request with ArtDaten ['Admin']
 		$this->configureSDKWrapperMockerForAddressCreationWithContactType(1);
 
@@ -208,7 +205,6 @@ class TestClassFormAddressCreator
 
 	public function testCreateOrCompleteAddressWithOnlyDeletedContactTypesSendsNoContactType()
 	{
-		$this->useLoggerExpectingWarningFor('indMulti1974Select5944');
 		// the mock only answers a request without ArtDaten
 		$this->configureSDKWrapperMockerForAddressCreation(2);
 
@@ -220,19 +216,15 @@ class TestClassFormAddressCreator
 
 	public function testFilterAvailableContactTypesKeepsExistingOnes()
 	{
-		$pLoggerEnvironment = $this->createMock(LoggerEnvironment::class);
-		$pLoggerEnvironment->expects($this->never())->method('log');
-		$this->_pSubject = new FormAddressCreator($this->_pSDKWrapper, $this->_pFieldsCollectionBuilderShort,
-			new Logger($pLoggerEnvironment));
-
 		$this->assertSame(['Admin', 'Customer'],
 			$this->_pSubject->filterAvailableContactTypes(['Admin', 'Customer']));
+		$this->assertSame(['Admin'],
+			$this->_pSubject->filterAvailableContactTypes(['Admin', 'indMulti1974Select5944']));
 		$this->assertSame([], $this->_pSubject->filterAvailableContactTypes([]));
 	}
 
 	public function testCreateOrCompleteAddressSendsSystemUserHiddenFromSelection()
 	{
-		$this->useLoggerExpectingNoWarning();
 		// FieldLoaderGeneric removes it from the permitted values, the mock only answers ArtDaten ['Systembenutzer']
 		$this->configureSDKWrapperMockerForAddressCreationWithContactType(3, ['Systembenutzer']);
 
@@ -245,30 +237,9 @@ class TestClassFormAddressCreator
 	{
 		// e.g. missing rights of the API user: nothing can be told apart, so send as before
 		$this->_contactTypesInOnOffice = [];
-		$this->useLoggerExpectingNoWarning();
 
 		$this->assertSame(['Interessent', 'Admin'],
 			$this->_pSubject->filterAvailableContactTypes(['Interessent', 'Admin']));
-	}
-
-	private function useLoggerExpectingNoWarning()
-	{
-		$pLoggerEnvironment = $this->createMock(LoggerEnvironment::class);
-		$pLoggerEnvironment->expects($this->never())->method('log');
-		$this->_pSubject = new FormAddressCreator($this->_pSDKWrapper, $this->_pFieldsCollectionBuilderShort,
-			new Logger($pLoggerEnvironment));
-	}
-
-	/**
-	 * @param string $removedContactType
-	 */
-	private function useLoggerExpectingWarningFor(string $removedContactType)
-	{
-		$pLoggerEnvironment = $this->createMock(LoggerEnvironment::class);
-		$pLoggerEnvironment->expects($this->once())->method('log')
-			->with($this->stringContains($removedContactType));
-		$this->_pSubject = new FormAddressCreator($this->_pSDKWrapper, $this->_pFieldsCollectionBuilderShort,
-			new Logger($pLoggerEnvironment));
 	}
 
 

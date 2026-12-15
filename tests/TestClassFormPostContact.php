@@ -95,7 +95,6 @@ class TestClassFormPostContact
 		$this->_pContainer->set(Form\FormPostContactConfiguration::class, autowire(FormPostContactConfigurationTest::class));
 		$this->_pContainer->set(WPQueryWrapper::class, $pWPQueryWrapper);
 		$this->_pContainer->set(Logger::class, $pLogger);
-		$this->_pContainer->set(Form\FormAddressCreator::class, autowire()->constructorParameter('pLogger', $pLogger));
 		$this->_pContainer->set(FieldsCollectionBuilderShort::class, $this->_pFieldsCollectionBuilderShort);
 		$this->_pContainer->get(Form\FormPostContactConfiguration::class)->setNewsletterAccepted(true);
 
