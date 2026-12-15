@@ -62,6 +62,23 @@ class TestClassInputFieldSelectRenderer
 			.'Konrad Zuse</option></select>', $output);
 	}
 
+	public function testRenderMarksValueDeletedInOnOffice()
+	{
+		$pSubject = new InputFieldSelectRenderer('testRenderer');
+		$pSubject->setValue(['' => 'Please choose', 'gone' => 'gone (Deleted in onOffice)', 5 => 'Five']);
+		$pSubject->setSelectedValue('gone');
+		$pSubject->setValuesDeletedInOnOffice(['gone', '5']);
+		$pSubject->setHint('Fix <this>');
+		ob_start();
+		$pSubject->render();
+		$output = ob_get_clean();
+		$this->assertHtmlEquals('<select name="testRenderer"  id="select_1">'
+			.'<option value="" >Please choose</option>'
+			.'<option value="gone"  selected="selected"  data-oo-deleted="1" style="color:red;">gone (Deleted in onOffice)</option>'
+			.'<option value="5"  data-oo-deleted="1" style="color:red;">Five</option></select>'
+			.'<div class="notice notice-error inline"><p>Fix &lt;this&gt;</p></div>', $output);
+	}
+
 	/**
 	 *
 	 */

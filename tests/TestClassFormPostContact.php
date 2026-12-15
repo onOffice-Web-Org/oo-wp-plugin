@@ -571,6 +571,47 @@ class TestClassFormPostContact
 		$this->assertEquals(FormPost::MESSAGE_SUCCESS, $pFormData->getStatus());
 	}
 
+	public function testSendWithNewAddressAndSystemUserHiddenFromSelection()
+	{
+		// without 'message': a filled message field is treated as honeypot and nothing is sent
+		$_POST = $this->getPostVariables();
+		unset($_POST['message']);
+		$_POST['tmpField'] = 'content';
+		$this->configureSDKWrapperForCreateAddressWithContactTypes(['Systembenutzer']);
+
+		$pDataFormConfiguration = $this->getNewDataFormConfiguration();
+		$pDataFormConfiguration->setCreateAddress(true);
+		$pDataFormConfiguration->setContactTypeField(['Systembenutzer']);
+		$this->_pFormPostContact->initialCheck($pDataFormConfiguration, 2);
+
+		// FieldLoaderGeneric hides it from the permitted values, but it is still sent
+		$pFormData = $this->_pFormPostContact->getFormDataInstance('contactForm', 2);
+		$this->assertEquals(FormPost::MESSAGE_SUCCESS, $pFormData->getStatus());
+	}
+
+	/**
+	 * @param array $contactTypes
+	 */
+	private function configureSDKWrapperForCreateAddressWithContactTypes(array $contactTypes)
+	{
+		$parameters = [
+			'Vorname' => 'John',
+			'Name' => 'Doe',
+			'email' => 'john.doe@my-onoffice.com',
+			'Plz' => '52068',
+			'Ort' => 'Aachen',
+			'phone' => '0815/2345677',
+			'AGB_akzeptiert' => true,
+			'checkDuplicate' => false,
+			'ArtDaten' => $contactTypes,
+		];
+		$response = json_decode(file_get_contents
+			(__DIR__.'/resources/FormPostContact/ApiResponseCreateAddress.json'), true);
+
+		$this->_pSDKWrapperMocker->addResponseByParameters
+			(onOfficeSDK::ACTION_ID_CREATE, 'address', '', $parameters, null, $response);
+	}
+
 
 	/**
 	 *

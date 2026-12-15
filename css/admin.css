@@ -577,6 +577,15 @@ body #post-head-content p.wp-clearfix:nth-child(1) {
 	height: auto;
 }
 
+/* closed select shows a value deleted in onOffice in red, the open list only that option */
+.oo-poststuff .custom-input-field select:has(option[data-oo-deleted]:checked) {
+	color: red;
+}
+
+.oo-poststuff .custom-input-field select:has(option[data-oo-deleted]:checked) option:not([data-oo-deleted]) {
+	color: #2c3338;
+}
+
 /** fix shortened Placeholder in multiselect */
 .oo-poststuff .custom-input-field .select2 .select2-selection .select2-search__field {
 	width: auto !important;

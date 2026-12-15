@@ -41,6 +41,9 @@ use onOffice\WPlugin\Types\FieldTypes;
 class FieldLoaderGeneric
 	implements FieldLoader
 {
+	/** contact type hidden from the form settings, it still exists in onOffice */
+	const CONTACT_TYPE_SYSTEM_USER = 'Systembenutzer';
+
 	/** @var SDKWrapper */
 	private $_pSDKWrapper;
 
@@ -107,7 +110,7 @@ class FieldLoaderGeneric
 
 				if ($module === onOfficeSDK::MODULE_ADDRESS && $fieldName == 'ArtDaten') {
 					$permittedValues = $fieldProperties['permittedvalues'];
-					unset($permittedValues['Systembenutzer']);
+					unset($permittedValues[self::CONTACT_TYPE_SYSTEM_USER]);
 					$fieldProperties['permittedvalues'] = $permittedValues;
 				}
 

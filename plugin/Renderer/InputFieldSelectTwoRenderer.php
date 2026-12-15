@@ -26,9 +26,6 @@ class InputFieldSelectTwoRenderer extends InputFieldSelectRenderer
 	/** @var boolean */
 	private $_multiple = true;
 
-	/** @var array */
-	private $_valuesDeletedInOnOffice = [];
-
 	/**
 	 * @return void
 	 */
@@ -73,8 +70,7 @@ class InputFieldSelectTwoRenderer extends InputFieldSelectRenderer
 				) {
 					$selected = 'selected="selected"';
 				}
-				$deleted = in_array($key, $this->_valuesDeletedInOnOffice, true)
-					? ' data-oo-deleted="1" style="color:red;"' : '';
+				$deleted = $this->renderAttributesDeletedInOnOffice($key);
 				$output .= '<option value="'.esc_html($key).'" '.$selected.$deleted.'>'.esc_html($label).'</option>';
 			}
 		}
@@ -102,10 +98,5 @@ class InputFieldSelectTwoRenderer extends InputFieldSelectRenderer
 	public function setMultiple($multiple)
 	{ $this->_multiple = $multiple; }
 
-	/**
-	 * @param array $valuesDeletedInOnOffice
-	 */
-	public function setValuesDeletedInOnOffice(array $valuesDeletedInOnOffice)
-	{ $this->_valuesDeletedInOnOffice = $valuesDeletedInOnOffice; }
 
 }

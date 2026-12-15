@@ -37,6 +37,9 @@ class InputFieldSelectRenderer
 	/** @var array  */
 	private $_labelOnlyValues = [];
 
+	/** @var array */
+	private $_valuesDeletedInOnOffice = [];
+
     /** @var string */
     private $_descriptionTextHTML;
 
@@ -72,6 +75,8 @@ class InputFieldSelectRenderer
 					.  'jQuery(".memssageReference").hide();'
 					.'}';
 				echo '</script>';
+			} elseif ($this->_valuesDeletedInOnOffice !== []) {
+				$textHtml = '<div class="notice notice-error inline"><p>'.esc_html($this->getHint()).'</p></div>';
 			} else {
 				$textHtml = '<div>' . $this->getHint() . '</div>';
 			}
@@ -92,7 +97,9 @@ class InputFieldSelectRenderer
 					.($key == $this->getSelectedValue() ? ' selected="selected" ' : null).'></optgroup>';
 			} else {
 				echo '<option value="'.esc_html($key).'" '
-					.($key == $this->getSelectedValue() ? ' selected="selected" ' : null).'>'
+					.($key == $this->getSelectedValue() ? ' selected="selected" ' : null)
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes only
+					.$this->renderAttributesDeletedInOnOffice($key).'>'
 					.esc_html($label)
 					.'</option>';
 			}
@@ -109,5 +116,26 @@ class InputFieldSelectRenderer
 	public function setLabelOnlyValues(array $labelOnlyValues)
 	{
 		$this->_labelOnlyValues = $labelOnlyValues;
+	}
+
+	/**
+	 * @param array $valuesDeletedInOnOffice
+	 */
+	public function setValuesDeletedInOnOffice(array $valuesDeletedInOnOffice)
+	{
+		$this->_valuesDeletedInOnOffice = $valuesDeletedInOnOffice;
+	}
+
+	/**
+	 * Red like fields disabled in onOffice in the field configuration; the data attribute is for select2.
+	 *
+	 * @param int|string $key
+	 * @return string
+	 */
+	protected function renderAttributesDeletedInOnOffice($key): string
+	{
+		// numeric keys turn into integers in PHP arrays
+		return in_array((string) $key, array_map('strval', $this->_valuesDeletedInOnOffice), true)
+			? ' data-oo-deleted="1" style="color:red;"' : '';
 	}
 }

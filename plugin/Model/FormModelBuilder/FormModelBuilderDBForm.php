@@ -88,6 +88,9 @@ class FormModelBuilderDBForm
 	/** @var array */
 	private $_originContact = [];
 
+	/** @var bool onOffice delivered merkmal/HerkunftKontakt, so missing values are really gone */
+	private $_activityFieldsLoaded = false;
+
 	/** @var array */
 	private $_taskType = [];
 
@@ -552,14 +555,15 @@ class FormModelBuilderDBForm
 			if (is_null($selectedValue)) {
 				$selectedValue = [];
 			}
-			$deletedContactTypes = $availableContactType === [] ? [] :
-				array_values(array_diff((array) $selectedValue, array_keys($availableContactType)));
-			foreach ($deletedContactTypes as $contactType) {
-				// keep it visible and selected, otherwise it silently vanishes from the select
-				$availableContactType[$contactType] = $contactType.' ('.__('Deleted in onOffice', 'onoffice-for-wp-websites').')';
+			// without values from onOffice we can't tell what was deleted
+			$checkDeleted = $availableContactType !== [];
+			$systemUser = FieldLoaderGeneric::CONTACT_TYPE_SYSTEM_USER;
+			if (in_array($systemUser, (array) $selectedValue, true)) {
+				// FieldLoaderGeneric only hides it from the selection, it still exists in onOffice
+				$availableContactType[$systemUser] = $systemUser;
 			}
-			$pInputModelFormContactType->setValuesAvailable($availableContactType);
-			$pInputModelFormContactType->setValuesDeletedInOnOffice($deletedContactTypes);
+			$deletedContactTypes = $this->setValuesAvailableKeepingDeleted($pInputModelFormContactType,
+				$availableContactType, $checkDeleted ? (array) $selectedValue : []);
 			$pInputModelFormContactType->setValue($selectedValue);
 			// the remaining contact types are still sent, so only warn if none is left
 			if ($deletedContactTypes !== [] && count($deletedContactTypes) === count((array) $selectedValue)) {
@@ -1074,6 +1078,7 @@ class FormModelBuilderDBForm
 
 		$resultAction = $pApiClientAction->getResultRecords();
 		$resultCharacteristic = $pApiClientActionGetCharacteristic->getResultRecords();
+		$this->_activityFieldsLoaded = !empty($resultCharacteristic);
 
 		if (!empty($resultAction)) {
 			foreach ($resultAction as $record) {
@@ -1114,10 +1119,13 @@ class FormModelBuilderDBForm
 		$pInputModelCharacteristic = $this->getInputModelDBFactory()->create
 		(InputModelDBFactoryConfigForm::INPUT_FORM_CHARACTERISTIC, $labelCharacteristic);
 		$pInputModelCharacteristic->setHtmlType(InputModelBase::HTML_TYPE_SELECT_TWO);
-		$characteristicArray = explode(',', $this->getValue('characteristic')) ?? [];
+		$characteristicArray = array_values(array_filter(explode(',', (string) $this->getValue('characteristic')),
+			function (string $characteristic): bool { return $characteristic !== ''; }));
 		$pInputModelCharacteristic->setIsMulti(true);
 		$pInputModelCharacteristic->setValue($characteristicArray);
-		$pInputModelCharacteristic->setValuesAvailable($this->_characteristic['permittedvalues'] ?? []);
+		$deletedCharacteristics = $this->setValuesAvailableKeepingDeleted($pInputModelCharacteristic,
+			$this->_characteristic['permittedvalues'] ?? [], $this->_activityFieldsLoaded ? $characteristicArray : []);
+		$this->setHintValuesDeletedInOnOffice($pInputModelCharacteristic, $deletedCharacteristics);
 
 		return $pInputModelCharacteristic;
 	}
@@ -1133,12 +1141,55 @@ class FormModelBuilderDBForm
 		$pInputModelOriginContact = $this->getInputModelDBFactory()->create
 		(InputModelDBFactoryConfigForm::INPUT_FORM_ORIGIN_CONTACT, $labelOriginContact);
 		$pInputModelOriginContact->setHtmlType(InputModelBase::HTML_TYPE_SELECT);
-		$pInputModelOriginContact->setValue($this->getValue('origincontact') ?? '');
+		$originContact = (string) ($this->getValue('origincontact') ?? '');
+		$pInputModelOriginContact->setValue($originContact);
 		$defaultOriginContact = ['' => __('Please choose', 'onoffice-for-wp-websites')]
 			+ ($this->_originContact['permittedvalues'] ?? []);
-		$pInputModelOriginContact->setValuesAvailable($defaultOriginContact ?? []);
+		// a field disabled in onOffice is missing in the response, so its value counts as deleted too
+		$deletedOriginContact = $this->setValuesAvailableKeepingDeleted($pInputModelOriginContact,
+			$defaultOriginContact, $this->_activityFieldsLoaded && $originContact !== '' ? [$originContact] : []);
+		$this->setHintValuesDeletedInOnOffice($pInputModelOriginContact, $deletedOriginContact);
 
 		return $pInputModelOriginContact;
+	}
+
+	/**
+	 * Keeps selected values that onOffice no longer delivers in the select, marked as deleted;
+	 * otherwise they silently vanish from the form settings.
+	 *
+	 * @param InputModelDB $pInputModel
+	 * @param array $valuesAvailable
+	 * @param array $selectedValues
+	 * @return array the selected values onOffice no longer delivers
+	 */
+	private function setValuesAvailableKeepingDeleted(
+		InputModelDB $pInputModel, array $valuesAvailable, array $selectedValues): array
+	{
+		$deletedValues = array_values(array_diff($selectedValues, array_keys($valuesAvailable)));
+		foreach ($deletedValues as $deletedValue) {
+			/* translators: %s is the key of a value that onOffice no longer delivers */
+			$valuesAvailable[$deletedValue] = sprintf(__('%s (Deleted in onOffice)', 'onoffice-for-wp-websites'), $deletedValue);
+		}
+		$pInputModel->setValuesAvailable($valuesAvailable);
+		$pInputModel->setValuesDeletedInOnOffice($deletedValues);
+
+		return $deletedValues;
+	}
+
+	/**
+	 * Activity values are still sent as saved, so every deleted one needs fixing.
+	 *
+	 * @param InputModelDB $pInputModel
+	 * @param array $deletedValues
+	 */
+	private function setHintValuesDeletedInOnOffice(InputModelDB $pInputModel, array $deletedValues)
+	{
+		if ($deletedValues !== []) {
+			$pInputModel->setHintHtml(_n(
+				'The marked value was deactivated or deleted in onOffice. Please select another value.',
+				'The marked values were deactivated or deleted in onOffice. Please select other values.',
+				count($deletedValues), 'onoffice-for-wp-websites'));
+		}
 	}
 
 

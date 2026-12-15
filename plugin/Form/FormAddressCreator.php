@@ -214,6 +214,12 @@ class FormAddressCreator
 		}
 
 		$permittedValues = $addressFields['ArtDaten']->getPermittedvalues();
+		if ($permittedValues === []) {
+			// no values from onOffice: we can't tell what was deleted, so send as before
+			return $contactTypes;
+		}
+		// FieldLoaderGeneric only hides it from the form settings
+		$permittedValues[FieldLoaderGeneric::CONTACT_TYPE_SYSTEM_USER] = FieldLoaderGeneric::CONTACT_TYPE_SYSTEM_USER;
 		$available = array_values(array_filter($contactTypes, function ($contactType) use ($permittedValues) {
 			return array_key_exists($contactType, $permittedValues);
 		}));

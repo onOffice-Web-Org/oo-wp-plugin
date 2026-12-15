@@ -57,6 +57,9 @@ class TestClassFormAddressCreator
 	/** @var SDKWrapperMocker */
 	private $_pSDKWrapper = null;
 
+	/** @var array permitted values of ArtDaten as FieldLoaderGeneric delivers them */
+	private $_contactTypesInOnOffice = ['Admin' => 'Admin', 'Customer' => 'Customer'];
+
 	/** @var array */
 	private $_postValues = [
 		'testaddressfield1varchar' => 'testValue',
@@ -122,7 +125,7 @@ class TestClassFormAddressCreator
 
 				$pFieldArtDaten = new Field('ArtDaten', onOfficeSDK::MODULE_ADDRESS);
 				$pFieldArtDaten->setType(FieldTypes::FIELD_TYPE_MULTISELECT);
-				$pFieldArtDaten->setPermittedvalues(['Admin' => 'Admin', 'Customer' => 'Customer']);
+				$pFieldArtDaten->setPermittedvalues($this->_contactTypesInOnOffice);
 				$pFieldsCollection->addField($pFieldArtDaten);
 
 				return $this->_pFieldsCollectionBuilderShort;
@@ -225,6 +228,35 @@ class TestClassFormAddressCreator
 		$this->assertSame(['Admin', 'Customer'],
 			$this->_pSubject->filterAvailableContactTypes(['Admin', 'Customer']));
 		$this->assertSame([], $this->_pSubject->filterAvailableContactTypes([]));
+	}
+
+	public function testCreateOrCompleteAddressSendsSystemUserHiddenFromSelection()
+	{
+		$this->useLoggerExpectingNoWarning();
+		// FieldLoaderGeneric removes it from the permitted values, the mock only answers ArtDaten ['Systembenutzer']
+		$this->configureSDKWrapperMockerForAddressCreationWithContactType(3, ['Systembenutzer']);
+
+		$result = $this->_pSubject->createOrCompleteAddress($this->createFormData(), false, ['Systembenutzer']);
+
+		$this->assertEquals(3, $result);
+	}
+
+	public function testFilterAvailableContactTypesWithoutPermittedValuesKeepsAll()
+	{
+		// e.g. missing rights of the API user: nothing can be told apart, so send as before
+		$this->_contactTypesInOnOffice = [];
+		$this->useLoggerExpectingNoWarning();
+
+		$this->assertSame(['Interessent', 'Admin'],
+			$this->_pSubject->filterAvailableContactTypes(['Interessent', 'Admin']));
+	}
+
+	private function useLoggerExpectingNoWarning()
+	{
+		$pLoggerEnvironment = $this->createMock(LoggerEnvironment::class);
+		$pLoggerEnvironment->expects($this->never())->method('log');
+		$this->_pSubject = new FormAddressCreator($this->_pSDKWrapper, $this->_pFieldsCollectionBuilderShort,
+			new Logger($pLoggerEnvironment));
 	}
 
 	/**
@@ -555,7 +587,7 @@ class TestClassFormAddressCreator
 	 *
 	 */
 
-	private function configureSDKWrapperMockerForAddressCreationWithContactType(int $id)
+	private function configureSDKWrapperMockerForAddressCreationWithContactType(int $id, array $contactTypes = ['Admin'])
 	{
 		$response = [
 			'actionid' => 'urn:onoffice-de-ns:smart:2.5:smartml:action:create',
@@ -572,7 +604,7 @@ class TestClassFormAddressCreator
 			'status' => ['errorcode' => 0, 'message' => 'OK'],
 		];
 
-		$this->addCreateAddressResponseToSKDWrapperWithContactType($response);
+		$this->addCreateAddressResponseToSKDWrapperWithContactType($response, $contactTypes);
 	}
 
 
@@ -732,13 +764,13 @@ class TestClassFormAddressCreator
 		], null, $response);
 	}
 
-	private function addCreateAddressResponseToSKDWrapperWithContactType(array $response)
+	private function addCreateAddressResponseToSKDWrapperWithContactType(array $response, array $contactTypes)
 	{
 		$this->_pSDKWrapper->addResponseByParameters(onOfficeSDK::ACTION_ID_CREATE, 'address', '', [
 			'testaddressfield1varchar' => 'testValue',
 			'testaddressfield1multiselect' => ['hut','tut'],
 			'checkDuplicate' => false,
-			'ArtDaten' => ['Admin']
+			'ArtDaten' => $contactTypes
 		], null, $response);
 	}
 
