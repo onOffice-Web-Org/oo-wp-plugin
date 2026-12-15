@@ -458,18 +458,36 @@ class TestClassFormAddressCreator
 		$this->assertAgentsLogSent('Bauschild', ['secret_sale'], 'Termin', null);
 	}
 
-	public function testCreateAgentsLogWithOnlyDeletedValuesIsStillWritten()
+	public function testCreateAgentsLogWithOnlyDeletedActionKindIsNotWritten()
 	{
 		$this->addActionKindTypesResponseToSKDWrapper();
 		$pDataFormConfiguration = new DataFormConfiguration();
 		$pDataFormConfiguration->setActionKind('GoneKind');
 
-		// the activity still documents the request
-		$this->expectAgentsLog(null, null, null, null, '');
+		$this->_pSubject->createAgentsLog($pDataFormConfiguration, 320);
+
+		$this->assertNoAgentsLogSent();
+	}
+
+	public function testCreateAgentsLogWithOnlyDeletedOriginContactIsNotWritten()
+	{
+		$this->addActivityFieldsResponseToSKDWrapper($this->getActivityFieldRecords());
+		$pDataFormConfiguration = new DataFormConfiguration();
+		$pDataFormConfiguration->setOriginContact('GoneOrigin');
 
 		$this->_pSubject->createAgentsLog($pDataFormConfiguration, 320);
 
-		$this->assertAgentsLogSent(null, null, null, null, '');
+		$this->assertNoAgentsLogSent();
+	}
+
+	private function assertNoAgentsLogSent()
+	{
+		$agentsLogRequestStart = substr(json_encode([onOfficeSDK::ACTION_ID_CREATE, 'agentslog']), 0, -1);
+		foreach ($this->_pSDKWrapper->getRequestArray() as $request) {
+			$this->assertStringStartsNotWith($agentsLogRequestStart, $request);
+		}
+		// the request list is not empty, so the loop asserted something
+		$this->assertNotEmpty($this->_pSDKWrapper->getRequestArray());
 	}
 
 	public function testCreateAgentsLogWithOnlyOriginContact()

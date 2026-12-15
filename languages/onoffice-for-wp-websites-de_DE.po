@@ -1929,19 +1929,19 @@ msgid_plural "The selected contact types were deactivated or deleted in onOffice
 msgstr[0] "Die ausgewählte Kontaktart wurde in onOffice deaktiviert oder gelöscht. Neue Adressen werden aktuell ohne Kontaktart angelegt. Bitte wählen Sie eine vorhandene Kontaktart aus."
 msgstr[1] "Die ausgewählten Kontaktarten wurden in onOffice deaktiviert oder gelöscht. Neue Adressen werden aktuell ohne Kontaktart angelegt. Bitte wählen Sie eine vorhandene Kontaktart aus."
 
-msgid "The selected characteristic was deactivated or deleted in onOffice. Activities are currently created without a characteristic. Please select another characteristic."
-msgid_plural "The selected characteristics were deactivated or deleted in onOffice. Activities are currently created without a characteristic. Please select other characteristics."
-msgstr[0] "Das ausgewählte Merkmal wurde in onOffice deaktiviert oder gelöscht. Aktivitäten werden aktuell ohne Merkmal angelegt. Bitte wählen Sie ein anderes Merkmal aus."
-msgstr[1] "Die ausgewählten Merkmale wurden in onOffice deaktiviert oder gelöscht. Aktivitäten werden aktuell ohne Merkmal angelegt. Bitte wählen Sie andere Merkmale aus."
+msgid "The selected characteristic was deactivated or deleted in onOffice and is currently not sent. Please select another characteristic."
+msgid_plural "The selected characteristics were deactivated or deleted in onOffice and are currently not sent. Please select other characteristics."
+msgstr[0] "Das ausgewählte Merkmal wurde in onOffice deaktiviert oder gelöscht und wird aktuell nicht mitgesendet. Bitte wählen Sie ein anderes Merkmal aus."
+msgstr[1] "Die ausgewählten Merkmale wurden in onOffice deaktiviert oder gelöscht und werden aktuell nicht mitgesendet. Bitte wählen Sie andere Merkmale aus."
 
-msgid "The selected origin contact was deactivated or deleted in onOffice. Activities are currently created without an origin contact. Please select another value."
-msgstr "Die ausgewählte Herkunft Kontakt wurde in onOffice deaktiviert oder gelöscht. Aktivitäten werden aktuell ohne Herkunft Kontakt angelegt. Bitte wählen Sie einen anderen Wert aus."
+msgid "The selected origin contact was deactivated or deleted in onOffice and is currently not sent. Please select another value."
+msgstr "Die ausgewählte Herkunft Kontakt wurde in onOffice deaktiviert oder gelöscht und wird aktuell nicht mitgesendet. Bitte wählen Sie einen anderen Wert aus."
 
-msgid "The selected type of action was deactivated or deleted in onOffice. Activities are currently created without type and kind of action. Please select another type of action."
-msgstr "Die ausgewählte Aktionsart wurde in onOffice deaktiviert oder gelöscht. Aktivitäten werden aktuell ohne Aktionsart und Aktionstyp angelegt. Bitte wählen Sie eine andere Aktionsart aus."
+msgid "The selected type of action was deactivated or deleted in onOffice. Type and kind of action are currently not sent. Please select another type of action."
+msgstr "Die ausgewählte Aktionsart wurde in onOffice deaktiviert oder gelöscht. Aktionsart und Aktionstyp werden aktuell nicht mitgesendet. Bitte wählen Sie eine andere Aktionsart aus."
 
-msgid "The selected kind of action was deactivated or deleted in onOffice. Activities are currently created without a kind of action. Please select another kind of action."
-msgstr "Der ausgewählte Aktionstyp wurde in onOffice deaktiviert oder gelöscht. Aktivitäten werden aktuell ohne Aktionstyp angelegt. Bitte wählen Sie einen anderen Aktionstyp aus."
+msgid "The selected kind of action was deactivated or deleted in onOffice and is currently not sent. Please select another kind of action."
+msgstr "Der ausgewählte Aktionstyp wurde in onOffice deaktiviert oder gelöscht und wird aktuell nicht mitgesendet. Bitte wählen Sie einen anderen Aktionstyp aus."
 
 msgid "The selected user was deactivated or deleted in onOffice. Tasks are currently created without a responsible user. Please select another user."
 msgstr "Der ausgewählte Benutzer wurde in onOffice deaktiviert oder gelöscht. Aufgaben werden aktuell ohne Verantwortung angelegt. Bitte wählen Sie einen anderen Benutzer aus."

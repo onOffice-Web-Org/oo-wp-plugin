@@ -644,6 +644,10 @@ class FormAddressCreator
 		[$originContact, $features] = $this->filterAvailableActivityValues($pFormConfig->getOriginContact(), $features);
 		[$actionKind, $actionType] = $this->filterAvailableActionKindAndType
 			($pFormConfig->getActionKind(), $pFormConfig->getActionType());
+		// only deleted values were set: an empty activity is of no use
+		if ($actionKind === '' && $actionType === '' && $originContact === '' && $features === [] && $pFormConfig->getRemark() === '') {
+			return;
+		}
 		$requestParams = [
 			'addressids' => [$addressId],
 			'actionkind' => $actionKind ?: null,
@@ -685,11 +689,11 @@ class FormAddressCreator
 			return [$originContact, $features];
 		}
 
-		$originContacts = $activityFields['HerkunftKontakt']['permittedvalues'] ?? [];
+		$originContacts = $activityFields[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_ORIGIN_CONTACT]['permittedvalues'] ?? [];
 		if (!array_key_exists($originContact, $originContacts)) {
 			$originContact = '';
 		}
-		$permittedFeatures = $activityFields['merkmal']['permittedvalues'] ?? [];
+		$permittedFeatures = $activityFields[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_CHARACTERISTIC]['permittedvalues'] ?? [];
 		$features = array_values(array_filter($features, function (string $feature) use ($permittedFeatures): bool {
 			return array_key_exists($feature, $permittedFeatures);
 		}));
@@ -821,8 +825,9 @@ class FormAddressCreator
 		$pApiClientAction->setParameters([
 			'labels' => true,
 			'language' => Language::getDefault(),
-			'fieldList' => ['merkmal', 'HerkunftKontakt'],
-			'modules' => ['agentsLog', 'address'],
+			'fieldList' => [InputModelDBFactoryConfigForm::ACTIVITY_FIELD_CHARACTERISTIC,
+				InputModelDBFactoryConfigForm::ACTIVITY_FIELD_ORIGIN_CONTACT],
+			'modules' => InputModelDBFactoryConfigForm::ACTIVITY_FIELD_MODULES,
 		]);
 		try {
 			$pApiClientAction->addRequestToQueue()->sendRequests();

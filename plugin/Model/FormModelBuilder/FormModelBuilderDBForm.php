@@ -1029,7 +1029,7 @@ class FormModelBuilderDBForm
 		$deletedActionKind = $this->setValuesAvailableKeepingDeleted($pInputModelActionKind,
 			$actionKind, $this->_actionKind !== [] && $actionKindValue !== '' ? [$actionKindValue] : []);
 		if ($deletedActionKind !== []) {
-			$pInputModelActionKind->setHintHtml(__('The selected type of action was deactivated or deleted in onOffice. Activities are currently created without type and kind of action. Please select another type of action.', 'onoffice-for-wp-websites'));
+			$pInputModelActionKind->setHintHtml(__('The selected type of action was deactivated or deleted in onOffice. Type and kind of action are currently not sent. Please select another type of action.', 'onoffice-for-wp-websites'));
 		}
 
 		return $pInputModelActionKind;
@@ -1055,7 +1055,7 @@ class FormModelBuilderDBForm
 			$this->_actionKind !== [] && $actionTypeValue !== '' ? [$actionTypeValue] : []);
 		// with a deleted type of action, its hint covers the kind as well
 		if ($deletedActionType !== [] && isset($this->_actionKind[$actionKindValue])) {
-			$pInputModelActionType->setHintHtml(__('The selected kind of action was deactivated or deleted in onOffice. Activities are currently created without a kind of action. Please select another kind of action.', 'onoffice-for-wp-websites'));
+			$pInputModelActionType->setHintHtml(__('The selected kind of action was deactivated or deleted in onOffice and is currently not sent. Please select another kind of action.', 'onoffice-for-wp-websites'));
 		}
 
 		return $pInputModelActionType;
@@ -1080,8 +1080,9 @@ class FormModelBuilderDBForm
 		$parameters = [
 			'labels' => true,
 			'language' => $language,
-			'fieldList' => ['merkmal', 'HerkunftKontakt'],
-			'modules' => ['agentsLog', 'address']
+			'fieldList' => [InputModelDBFactoryConfigForm::ACTIVITY_FIELD_CHARACTERISTIC,
+				InputModelDBFactoryConfigForm::ACTIVITY_FIELD_ORIGIN_CONTACT],
+			'modules' => InputModelDBFactoryConfigForm::ACTIVITY_FIELD_MODULES,
 		];
 
 		$pApiClientActionGetCharacteristic = new APIClientActionGeneric
@@ -1113,10 +1114,10 @@ class FormModelBuilderDBForm
 
 		if (!empty($resultCharacteristic)) {
 			foreach (array_column($resultCharacteristic, 'elements') as $value) {
-				if (isset($value['merkmal']))
-				$this->_characteristic = $value['merkmal'];
-				if (isset($value['HerkunftKontakt']))
-				$this->_originContact = $value['HerkunftKontakt'];
+				if (isset($value[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_CHARACTERISTIC]))
+				$this->_characteristic = $value[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_CHARACTERISTIC];
+				if (isset($value[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_ORIGIN_CONTACT]))
+				$this->_originContact = $value[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_ORIGIN_CONTACT];
 			}
 		}
 	}
@@ -1141,8 +1142,8 @@ class FormModelBuilderDBForm
 		// the remaining characteristics are still sent, so only warn if none is left
 		if ($deletedCharacteristics !== [] && count($deletedCharacteristics) === count($characteristicArray)) {
 			$pInputModelCharacteristic->setHintHtml(_n(
-				'The selected characteristic was deactivated or deleted in onOffice. Activities are currently created without a characteristic. Please select another characteristic.',
-				'The selected characteristics were deactivated or deleted in onOffice. Activities are currently created without a characteristic. Please select other characteristics.',
+				'The selected characteristic was deactivated or deleted in onOffice and is currently not sent. Please select another characteristic.',
+				'The selected characteristics were deactivated or deleted in onOffice and are currently not sent. Please select other characteristics.',
 				count($deletedCharacteristics), 'onoffice-for-wp-websites'));
 		}
 
@@ -1168,7 +1169,7 @@ class FormModelBuilderDBForm
 		$deletedOriginContact = $this->setValuesAvailableKeepingDeleted($pInputModelOriginContact,
 			$defaultOriginContact, $this->_activityFieldsLoaded && $originContact !== '' ? [$originContact] : []);
 		if ($deletedOriginContact !== []) {
-			$pInputModelOriginContact->setHintHtml(__('The selected origin contact was deactivated or deleted in onOffice. Activities are currently created without an origin contact. Please select another value.', 'onoffice-for-wp-websites'));
+			$pInputModelOriginContact->setHintHtml(__('The selected origin contact was deactivated or deleted in onOffice and is currently not sent. Please select another value.', 'onoffice-for-wp-websites'));
 		}
 
 		return $pInputModelOriginContact;
