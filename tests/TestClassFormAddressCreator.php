@@ -30,6 +30,7 @@ use onOffice\WPlugin\DataFormConfiguration\DataFormConfigurationInterest;
 use onOffice\WPlugin\Field\Collection\FieldsCollectionBuilderShort;
 use onOffice\WPlugin\Form\FormAddressCreator;
 use onOffice\WPlugin\FormData;
+use onOffice\WPlugin\Language;
 use onOffice\WPlugin\Types\Field;
 use onOffice\WPlugin\Types\FieldsCollection;
 use onOffice\WPlugin\Types\FieldTypes;
@@ -357,6 +358,138 @@ class TestClassFormAddressCreator
 	/**
 	 * The primary lookup: the user whose account has this address record linked to it.
 	 */
+
+	public function testCreateAgentsLogDropsValuesDeletedInOnOffice()
+	{
+		$this->addActivityFieldsResponseToSKDWrapper([
+			['id' => 'agentsLog', 'type' => '', 'elements' => [
+				'label' => 'Activities', 'merkmal' => ['permittedvalues' => ['secret_sale' => 'Secret Sale']]]],
+			['id' => 'address', 'type' => '', 'elements' => [
+				'label' => 'Address', 'HerkunftKontakt' => ['permittedvalues' => ['Bauschild' => 'Bauschild']]]],
+		]);
+
+		// onOffice rejects the whole activity with 220/221 for unknown keys
+		$this->expectAgentsLog(null, ['secret_sale']);
+
+		$this->_pSubject->createAgentsLog($this->createActivityConfiguration(
+			'indMulti9999Select9999', 'secret_sale,indMulti9998Select9998'), 320);
+
+		$this->assertAgentsLogSent(null, ['secret_sale']);
+	}
+
+	public function testCreateAgentsLogKeepsExistingValues()
+	{
+		$this->addActivityFieldsResponseToSKDWrapper([
+			['id' => 'agentsLog', 'type' => '', 'elements' => [
+				'label' => 'Activities', 'merkmal' => ['permittedvalues' => ['secret_sale' => 'Secret Sale']]]],
+			['id' => 'address', 'type' => '', 'elements' => [
+				'label' => 'Address', 'HerkunftKontakt' => ['permittedvalues' => ['Bauschild' => 'Bauschild']]]],
+		]);
+
+		$this->expectAgentsLog('Bauschild', ['secret_sale']);
+
+		$this->_pSubject->createAgentsLog($this->createActivityConfiguration('Bauschild', 'secret_sale'), 320);
+
+		$this->assertAgentsLogSent('Bauschild', ['secret_sale']);
+	}
+
+	public function testCreateAgentsLogWithOriginContactFieldDisabledInOnOffice()
+	{
+		// a field disabled in onOffice is missing in the response
+		$this->addActivityFieldsResponseToSKDWrapper([
+			['id' => 'agentsLog', 'type' => '', 'elements' => [
+				'label' => 'Activities', 'merkmal' => ['permittedvalues' => ['secret_sale' => 'Secret Sale']]]],
+		]);
+
+		$this->expectAgentsLog(null, ['secret_sale']);
+
+		$this->_pSubject->createAgentsLog($this->createActivityConfiguration('Bauschild', 'secret_sale'), 320);
+
+		$this->assertAgentsLogSent(null, ['secret_sale']);
+	}
+
+	public function testCreateAgentsLogWithoutFieldsFromOnOfficeSendsAsBefore()
+	{
+		// e.g. missing rights of the API user: nothing can be told apart
+		$this->addActivityFieldsResponseToSKDWrapper([]);
+
+		$this->expectAgentsLog('Bauschild', ['gone']);
+
+		$this->_pSubject->createAgentsLog($this->createActivityConfiguration('Bauschild', 'gone'), 320);
+
+		$this->assertAgentsLogSent('Bauschild', ['gone']);
+	}
+
+	/**
+	 * @param string $originContact
+	 * @param string $characteristic
+	 * @return DataFormConfiguration
+	 */
+	private function createActivityConfiguration(string $originContact, string $characteristic): DataFormConfiguration
+	{
+		$pDataFormConfiguration = new DataFormConfiguration();
+		$pDataFormConfiguration->setActionKind('Email');
+		$pDataFormConfiguration->setActionType('Eingang');
+		$pDataFormConfiguration->setOriginContact($originContact);
+		$pDataFormConfiguration->setCharacteristic($characteristic);
+		$pDataFormConfiguration->setRemark('comment');
+		return $pDataFormConfiguration;
+	}
+
+	/**
+	 * @param array $records
+	 */
+	private function addActivityFieldsResponseToSKDWrapper(array $records)
+	{
+		$this->_pSDKWrapper->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'fields', '', [
+			'labels' => true,
+			'language' => Language::getDefault(),
+			'fieldList' => ['merkmal', 'HerkunftKontakt'],
+			'modules' => ['agentsLog', 'address'],
+		], null, [
+			'data' => ['meta' => ['cntabsolute' => null], 'records' => $records],
+			'status' => ['errorcode' => 0, 'message' => 'OK'],
+		]);
+	}
+
+	/**
+	 * @param string|null $originContact
+	 * @param array $features
+	 * @return array
+	 */
+	private function getAgentsLogParameters($originContact, array $features): array
+	{
+		return [
+			'addressids' => [320],
+			'actionkind' => 'Email',
+			'actiontype' => 'Eingang',
+			'origincontact' => $originContact,
+			'features' => $features,
+			'note' => 'comment',
+		];
+	}
+
+	/**
+	 * @param string|null $originContact
+	 * @param array $features
+	 */
+	private function expectAgentsLog($originContact, array $features)
+	{
+		$this->_pSDKWrapper->addResponseByParameters(onOfficeSDK::ACTION_ID_CREATE, 'agentslog', '',
+			$this->getAgentsLogParameters($originContact, $features), null,
+			json_decode(file_get_contents(__DIR__.'/resources/FormPostContact/ApiResponseCreateAgentLog.json'), true));
+	}
+
+	/**
+	 * @param string|null $originContact
+	 * @param array $features
+	 */
+	private function assertAgentsLogSent($originContact, array $features)
+	{
+		$expectedRequest = json_encode([onOfficeSDK::ACTION_ID_CREATE, 'agentslog', '',
+			$this->getAgentsLogParameters($originContact, $features), null]);
+		$this->assertContains($expectedRequest, $this->_pSDKWrapper->getRequestArray());
+	}
 
 	public function testGetUserByAddressId()
 	{

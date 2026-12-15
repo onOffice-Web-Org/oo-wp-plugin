@@ -1125,7 +1125,13 @@ class FormModelBuilderDBForm
 		$pInputModelCharacteristic->setValue($characteristicArray);
 		$deletedCharacteristics = $this->setValuesAvailableKeepingDeleted($pInputModelCharacteristic,
 			$this->_characteristic['permittedvalues'] ?? [], $this->_activityFieldsLoaded ? $characteristicArray : []);
-		$this->setHintValuesDeletedInOnOffice($pInputModelCharacteristic, $deletedCharacteristics);
+		// the remaining characteristics are still sent, so only warn if none is left
+		if ($deletedCharacteristics !== [] && count($deletedCharacteristics) === count($characteristicArray)) {
+			$pInputModelCharacteristic->setHintHtml(_n(
+				'The selected characteristic was deactivated or deleted in onOffice. Activities are currently created without a characteristic. Please select another characteristic.',
+				'The selected characteristics were deactivated or deleted in onOffice. Activities are currently created without a characteristic. Please select other characteristics.',
+				count($deletedCharacteristics), 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelCharacteristic;
 	}
@@ -1148,7 +1154,9 @@ class FormModelBuilderDBForm
 		// a field disabled in onOffice is missing in the response, so its value counts as deleted too
 		$deletedOriginContact = $this->setValuesAvailableKeepingDeleted($pInputModelOriginContact,
 			$defaultOriginContact, $this->_activityFieldsLoaded && $originContact !== '' ? [$originContact] : []);
-		$this->setHintValuesDeletedInOnOffice($pInputModelOriginContact, $deletedOriginContact);
+		if ($deletedOriginContact !== []) {
+			$pInputModelOriginContact->setHintHtml(__('The selected origin contact was deactivated or deleted in onOffice. Activities are currently created without an origin contact. Please select another value.', 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelOriginContact;
 	}
@@ -1174,22 +1182,6 @@ class FormModelBuilderDBForm
 		$pInputModel->setValuesDeletedInOnOffice($deletedValues);
 
 		return $deletedValues;
-	}
-
-	/**
-	 * Activity values are still sent as saved, so every deleted one needs fixing.
-	 *
-	 * @param InputModelDB $pInputModel
-	 * @param array $deletedValues
-	 */
-	private function setHintValuesDeletedInOnOffice(InputModelDB $pInputModel, array $deletedValues)
-	{
-		if ($deletedValues !== []) {
-			$pInputModel->setHintHtml(_n(
-				'The marked value was deactivated or deleted in onOffice. Please select another value.',
-				'The marked values were deactivated or deleted in onOffice. Please select other values.',
-				count($deletedValues), 'onoffice-for-wp-websites'));
-		}
 	}
 
 

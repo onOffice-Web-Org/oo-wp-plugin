@@ -581,7 +581,22 @@ class TestClassFormModelBuilderDBForm
 		$this->assertSame(['1', 'gone'], $pInputModelDB->getValue());
 		$this->assertStringStartsWith('gone (', $pInputModelDB->getValuesAvailable()['gone']);
 		$this->assertSame(['gone'], $pInputModelDB->getValuesDeletedInOnOffice());
-		// activity values are sent as saved, so even one deleted value needs a hint
+		// the remaining characteristic is still sent
+		$this->assertNull($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelCharacteristic
+	 */
+	public function testCreateInputModelCharacteristicHintWhenAllValuesDeletedInOnOffice()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		$this->_pInstance->setValues(['characteristic' => 'gone']);
+
+		$pInputModelDB = $this->_pInstance->createInputModelCharacteristic();
+
+		$this->assertSame(['gone'], $pInputModelDB->getValuesDeletedInOnOffice());
 		$this->assertNotEmpty($pInputModelDB->getHintHtml());
 	}
 

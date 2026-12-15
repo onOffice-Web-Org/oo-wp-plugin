@@ -444,6 +444,19 @@ class TestClassFormPostContact
 
 		$this->_pSDKWrapperMocker->addResponseByParameters
 			(onOfficeSDK::ACTION_ID_CREATE, 'agentslog', '', $parameters, null, $response);
+
+		// values deleted in onOffice are not sent, so they have to exist
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'fields', '', [
+			'labels' => true,
+			'language' => \onOffice\WPlugin\Language::getDefault(),
+			'fieldList' => ['merkmal', 'HerkunftKontakt'],
+			'modules' => ['agentsLog', 'address'],
+		], null, ['data' => ['meta' => ['cntabsolute' => null], 'records' => [
+			['id' => 'agentsLog', 'type' => '', 'elements' => ['merkmal' => ['permittedvalues' =>
+				['Characteristic1' => 'Characteristic 1', 'Characteristic2' => 'Characteristic 2']]]],
+			['id' => 'address', 'type' => '', 'elements' => ['HerkunftKontakt' => ['permittedvalues' =>
+				['originContact' => 'Origin contact']]]],
+		]], 'status' => ['errorcode' => 0, 'message' => 'OK']]);
 	}
 
 	/**

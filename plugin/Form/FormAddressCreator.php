@@ -633,15 +633,18 @@ class FormAddressCreator
 	 */
 	public function createAgentsLog(DataFormConfiguration $pFormConfig, int $addressId, ?int $estateId = null)
 	{
-		if (empty($pFormConfig->getActionKind()) && empty($pFormConfig->getActionType()) && empty($pFormConfig->getCharacteristic()) && empty($pFormConfig->getRemark())) {
+		$features = array_values(array_filter(explode(',', $pFormConfig->getCharacteristic()),
+			function (string $feature): bool { return $feature !== ''; }));
+		[$originContact, $features] = $this->filterAvailableActivityValues($pFormConfig->getOriginContact(), $features);
+		if (empty($pFormConfig->getActionKind()) && empty($pFormConfig->getActionType()) && $features === [] && empty($pFormConfig->getRemark())) {
 			return;
 		}
 		$requestParams = [
 			'addressids' => [$addressId],
 			'actionkind' => $pFormConfig->getActionKind() ?: null,
 			'actiontype' => $pFormConfig->getActionType() ?: null,
-			'origincontact' => $pFormConfig->getOriginContact() ?: null,
-			'features' => !empty($pFormConfig->getCharacteristic()) ? explode(',', $pFormConfig->getCharacteristic()) : null,
+			'origincontact' => $originContact ?: null,
+			'features' => $features ?: null,
 			'note' => $pFormConfig->getRemark(),
 		];
 
@@ -654,6 +657,72 @@ class FormAddressCreator
 			($this->_pSDKWrapper, onOfficeSDK::ACTION_ID_CREATE, 'agentslog');
 		$pApiClientAction->setParameters($requestParams);
 		$pApiClientAction->addRequestToQueue()->sendRequests();
+	}
+
+	/**
+	 * Drops activity values that onOffice no longer offers: the API rejects the whole activity
+	 * with "unknown origincontact" (220) or "unknown feature" (221). Like in the form settings,
+	 * a field disabled in onOffice is missing in the response, so none of its values is sent.
+	 *
+	 * @param string $originContact
+	 * @param array $features
+	 * @return array [origin contact, features] that still exist in onOffice
+	 */
+	private function filterAvailableActivityValues(string $originContact, array $features): array
+	{
+		if ($originContact === '' && $features === []) {
+			return ['', []];
+		}
+
+		$activityFields = $this->getActivityFields();
+		if ($activityFields === null) {
+			// nothing from onOffice: we can't tell what was deleted, so send as before
+			return [$originContact, $features];
+		}
+
+		$originContacts = $activityFields['HerkunftKontakt']['permittedvalues'] ?? [];
+		if (!array_key_exists($originContact, $originContacts)) {
+			$originContact = '';
+		}
+		$permittedFeatures = $activityFields['merkmal']['permittedvalues'] ?? [];
+		$features = array_values(array_filter($features, function (string $feature) use ($permittedFeatures): bool {
+			return array_key_exists($feature, $permittedFeatures);
+		}));
+
+		return [$originContact, $features];
+	}
+
+	/**
+	 * Same request as the form settings, so both share the cache and agree on what is deleted.
+	 *
+	 * @return array|null fields by name, null if onOffice delivered nothing
+	 */
+	private function getActivityFields()
+	{
+		$pApiClientAction = new APIClientActionGeneric
+			($this->_pSDKWrapper, onOfficeSDK::ACTION_ID_GET, 'fields');
+		$pApiClientAction->setParameters([
+			'labels' => true,
+			'language' => Language::getDefault(),
+			'fieldList' => ['merkmal', 'HerkunftKontakt'],
+			'modules' => ['agentsLog', 'address'],
+		]);
+		try {
+			$pApiClientAction->addRequestToQueue()->sendRequests();
+			$records = $pApiClientAction->getResultRecords();
+		} catch (ApiClientException $pException) {
+			return null;
+		}
+		if (empty($records)) {
+			return null;
+		}
+
+		$fields = [];
+		foreach (array_column($records, 'elements') as $elements) {
+			$fields += $elements;
+		}
+
+		return $fields;
 	}
 
 	/**
