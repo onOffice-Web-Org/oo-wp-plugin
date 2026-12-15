@@ -1936,3 +1936,18 @@ msgstr[1] "Die ausgewählten Merkmale wurden in onOffice deaktiviert oder gelös
 
 msgid "The selected origin contact was deactivated or deleted in onOffice. Activities are currently created without an origin contact. Please select another value."
 msgstr "Die ausgewählte Herkunft Kontakt wurde in onOffice deaktiviert oder gelöscht. Aktivitäten werden aktuell ohne Herkunft Kontakt angelegt. Bitte wählen Sie einen anderen Wert aus."
+
+msgid "The selected type of action was deactivated or deleted in onOffice. Activities are currently created without type and kind of action. Please select another type of action."
+msgstr "Die ausgewählte Aktionsart wurde in onOffice deaktiviert oder gelöscht. Aktivitäten werden aktuell ohne Aktionsart und Aktionstyp angelegt. Bitte wählen Sie eine andere Aktionsart aus."
+
+msgid "The selected kind of action was deactivated or deleted in onOffice. Activities are currently created without a kind of action. Please select another kind of action."
+msgstr "Der ausgewählte Aktionstyp wurde in onOffice deaktiviert oder gelöscht. Aktivitäten werden aktuell ohne Aktionstyp angelegt. Bitte wählen Sie einen anderen Aktionstyp aus."
+
+msgid "The selected user was deactivated or deleted in onOffice. Tasks are currently created without a responsible user. Please select another user."
+msgstr "Der ausgewählte Benutzer wurde in onOffice deaktiviert oder gelöscht. Aufgaben werden aktuell ohne Verantwortung angelegt. Bitte wählen Sie einen anderen Benutzer aus."
+
+msgid "The selected user was deactivated or deleted in onOffice. Tasks are currently created without a processor. Please select another user."
+msgstr "Der ausgewählte Benutzer wurde in onOffice deaktiviert oder gelöscht. Aufgaben werden aktuell ohne Bearbeiter angelegt. Bitte wählen Sie einen anderen Benutzer aus."
+
+msgid "The selected task type was deactivated or deleted in onOffice. Tasks are currently not created. Please select another task type."
+msgstr "Die ausgewählte Aufgabenart wurde in onOffice deaktiviert oder gelöscht. Aufgaben werden aktuell nicht angelegt. Bitte wählen Sie eine andere Aufgabenart aus."

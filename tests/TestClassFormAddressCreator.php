@@ -368,6 +368,8 @@ class TestClassFormAddressCreator
 				'label' => 'Address', 'HerkunftKontakt' => ['permittedvalues' => ['Bauschild' => 'Bauschild']]]],
 		]);
 
+		$this->addActionKindTypesResponseToSKDWrapper();
+
 		// onOffice rejects the whole activity with 220/221 for unknown keys
 		$this->expectAgentsLog(null, ['secret_sale']);
 
@@ -386,6 +388,7 @@ class TestClassFormAddressCreator
 				'label' => 'Address', 'HerkunftKontakt' => ['permittedvalues' => ['Bauschild' => 'Bauschild']]]],
 		]);
 
+		$this->addActionKindTypesResponseToSKDWrapper();
 		$this->expectAgentsLog('Bauschild', ['secret_sale']);
 
 		$this->_pSubject->createAgentsLog($this->createActivityConfiguration('Bauschild', 'secret_sale'), 320);
@@ -400,6 +403,7 @@ class TestClassFormAddressCreator
 			['id' => 'agentsLog', 'type' => '', 'elements' => [
 				'label' => 'Activities', 'merkmal' => ['permittedvalues' => ['secret_sale' => 'Secret Sale']]]],
 		]);
+		$this->addActionKindTypesResponseToSKDWrapper();
 
 		$this->expectAgentsLog(null, ['secret_sale']);
 
@@ -412,12 +416,206 @@ class TestClassFormAddressCreator
 	{
 		// e.g. missing rights of the API user: nothing can be told apart
 		$this->addActivityFieldsResponseToSKDWrapper([]);
+		$this->addActionKindTypesResponseToSKDWrapper([]);
+		$pDataFormConfiguration = $this->createActivityConfiguration('Bauschild', 'gone');
+		$pDataFormConfiguration->setActionKind('GoneKind');
+		$pDataFormConfiguration->setActionType('GoneType');
 
-		$this->expectAgentsLog('Bauschild', ['gone']);
+		$this->expectAgentsLog('Bauschild', ['gone'], 'GoneKind', 'GoneType');
 
-		$this->_pSubject->createAgentsLog($this->createActivityConfiguration('Bauschild', 'gone'), 320);
+		$this->_pSubject->createAgentsLog($pDataFormConfiguration, 320);
 
-		$this->assertAgentsLogSent('Bauschild', ['gone']);
+		$this->assertAgentsLogSent('Bauschild', ['gone'], 'GoneKind', 'GoneType');
+	}
+
+	public function testCreateAgentsLogDropsActionKindDeletedInOnOffice()
+	{
+		$this->addActivityFieldsResponseToSKDWrapper($this->getActivityFieldRecords());
+		$this->addActionKindTypesResponseToSKDWrapper();
+		$pDataFormConfiguration = $this->createActivityConfiguration('Bauschild', 'secret_sale');
+		$pDataFormConfiguration->setActionKind('GoneKind');
+
+		// onOffice rejects the whole activity with 100; the type belongs to the kind
+		$this->expectAgentsLog('Bauschild', ['secret_sale'], null, null);
+
+		$this->_pSubject->createAgentsLog($pDataFormConfiguration, 320);
+
+		$this->assertAgentsLogSent('Bauschild', ['secret_sale'], null, null);
+	}
+
+	public function testCreateAgentsLogDropsActionTypeDeletedInOnOffice()
+	{
+		$this->addActivityFieldsResponseToSKDWrapper($this->getActivityFieldRecords());
+		$this->addActionKindTypesResponseToSKDWrapper();
+		$pDataFormConfiguration = $this->createActivityConfiguration('Bauschild', 'secret_sale');
+		$pDataFormConfiguration->setActionType('GoneType');
+
+		// onOffice rejects the whole activity with 101
+		$this->expectAgentsLog('Bauschild', ['secret_sale'], 'Termin', null);
+
+		$this->_pSubject->createAgentsLog($pDataFormConfiguration, 320);
+
+		$this->assertAgentsLogSent('Bauschild', ['secret_sale'], 'Termin', null);
+	}
+
+	public function testCreateAgentsLogWithOnlyDeletedValuesIsStillWritten()
+	{
+		$this->addActionKindTypesResponseToSKDWrapper();
+		$pDataFormConfiguration = new DataFormConfiguration();
+		$pDataFormConfiguration->setActionKind('GoneKind');
+
+		// the activity still documents the request
+		$this->expectAgentsLog(null, null, null, null, '');
+
+		$this->_pSubject->createAgentsLog($pDataFormConfiguration, 320);
+
+		$this->assertAgentsLogSent(null, null, null, null, '');
+	}
+
+	public function testCreateTaskDropsUsersDeletedInOnOffice()
+	{
+		$this->addActionKindTypesResponseToSKDWrapper();
+		$this->addSupervisorResponsesToSKDWrapper(true);
+		$this->expectTask(217, 'tester1', '');
+
+		$this->_pSubject->createTask($this->createTaskConfiguration(217, 'tester1', 'gone'), 320);
+
+		$this->assertContains($this->getTaskRequest(217, 'tester1', ''), $this->_pSDKWrapper->getRequestArray());
+	}
+
+	public function testCreateTaskWithTaskTypeDeletedInOnOffice()
+	{
+		$this->addActionKindTypesResponseToSKDWrapper();
+
+		// onOffice rejects the task with 252, and there is no task without a type
+		$this->_pSubject->createTask($this->createTaskConfiguration(999, 'tester1', 'tester2'), 320);
+
+		$taskRequestStart = substr(json_encode([onOfficeSDK::ACTION_ID_CREATE, 'task']), 0, -1);
+		foreach ($this->_pSDKWrapper->getRequestArray() as $request) {
+			$this->assertStringStartsNotWith($taskRequestStart, $request);
+		}
+	}
+
+	public function testCreateTaskWithoutDataFromOnOfficeSendsAsBefore()
+	{
+		$this->addActionKindTypesResponseToSKDWrapper([]);
+		$this->addSupervisorResponsesToSKDWrapper(false);
+		$this->expectTask(999, 'gone', 'tester2');
+
+		$this->_pSubject->createTask($this->createTaskConfiguration(999, 'gone', 'tester2'), 320);
+
+		$this->assertContains($this->getTaskRequest(999, 'gone', 'tester2'), $this->_pSDKWrapper->getRequestArray());
+	}
+
+	/**
+	 * @return array
+	 */
+	private function getActivityFieldRecords(): array
+	{
+		return [
+			['id' => 'agentsLog', 'type' => '', 'elements' => [
+				'label' => 'Activities', 'merkmal' => ['permittedvalues' => ['secret_sale' => 'Secret Sale']]]],
+			['id' => 'address', 'type' => '', 'elements' => [
+				'label' => 'Address', 'HerkunftKontakt' => ['permittedvalues' => ['Bauschild' => 'Bauschild']]]],
+		];
+	}
+
+	/**
+	 * @param array|null $records null for the kinds of action of the fixture
+	 */
+	private function addActionKindTypesResponseToSKDWrapper(?array $records = null)
+	{
+		$response = json_decode(file_get_contents(__DIR__.'/resources/ApiResponseActionKindTypes.json'), true);
+		if ($records !== null) {
+			$response['data']['records'] = $records;
+		}
+		$this->_pSDKWrapper->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'actionkindtypes', '',
+			['lang' => Language::getDefault()], null, $response);
+	}
+
+	/**
+	 * @param bool $withUsers false for a response without users
+	 */
+	private function addSupervisorResponsesToSKDWrapper(bool $withUsers)
+	{
+		$this->_pSDKWrapper->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'fields', '', [
+			'labels' => true,
+			'showContent' => true,
+			'showTable' => true,
+			'fieldList' => ['benutzer'],
+			'language' => Language::getDefault(),
+			'modules' => [onOfficeSDK::MODULE_ESTATE],
+			'realDataTypes' => true,
+		], null, json_decode(file_get_contents(__DIR__.'/resources/ApiResponseSupervisorFields.json'), true));
+		$users = json_decode(file_get_contents(__DIR__.'/resources/ApiResponseListSupervisors.json'), true);
+		if (!$withUsers) {
+			$users['data']['records'] = [];
+		}
+		$this->_pSDKWrapper->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'users', '', [], null, $users);
+	}
+
+	/**
+	 * @param int $taskType
+	 * @param string $responsibility
+	 * @param string $processor
+	 * @return DataFormConfiguration
+	 */
+	private function createTaskConfiguration(int $taskType, string $responsibility, string $processor): DataFormConfiguration
+	{
+		$pDataFormConfiguration = new DataFormConfiguration();
+		$pDataFormConfiguration->setTaskType($taskType);
+		$pDataFormConfiguration->setTaskStatus(1);
+		$pDataFormConfiguration->setTaskPriority(3);
+		$pDataFormConfiguration->setTaskResponsibility($responsibility);
+		$pDataFormConfiguration->setTaskProcessor($processor);
+		$pDataFormConfiguration->setTaskSubject('Task subject');
+		return $pDataFormConfiguration;
+	}
+
+	/**
+	 * @param int $taskType
+	 * @param string $responsibility
+	 * @param string $processor
+	 * @return array
+	 */
+	private function getTaskParameters(int $taskType, string $responsibility, string $processor): array
+	{
+		return [
+			'data' => [
+				'Prio' => 3,
+				'Verantwortung' => $responsibility,
+				'Art' => $taskType,
+				'Status' => 1,
+				'Bearbeiter' => $processor,
+				'Betreff' => 'Task subject',
+				'Aufgabe' => '',
+			],
+			'relatedAddressId' => 320,
+		];
+	}
+
+	/**
+	 * @param int $taskType
+	 * @param string $responsibility
+	 * @param string $processor
+	 */
+	private function expectTask(int $taskType, string $responsibility, string $processor)
+	{
+		$this->_pSDKWrapper->addResponseByParameters(onOfficeSDK::ACTION_ID_CREATE, 'task', '',
+			$this->getTaskParameters($taskType, $responsibility, $processor), null,
+			json_decode(file_get_contents(__DIR__.'/resources/ApiResponseCreateTask.json'), true));
+	}
+
+	/**
+	 * @param int $taskType
+	 * @param string $responsibility
+	 * @param string $processor
+	 * @return string
+	 */
+	private function getTaskRequest(int $taskType, string $responsibility, string $processor): string
+	{
+		return json_encode([onOfficeSDK::ACTION_ID_CREATE, 'task', '',
+			$this->getTaskParameters($taskType, $responsibility, $processor), null]);
 	}
 
 	/**
@@ -428,8 +626,8 @@ class TestClassFormAddressCreator
 	private function createActivityConfiguration(string $originContact, string $characteristic): DataFormConfiguration
 	{
 		$pDataFormConfiguration = new DataFormConfiguration();
-		$pDataFormConfiguration->setActionKind('Email');
-		$pDataFormConfiguration->setActionType('Eingang');
+		$pDataFormConfiguration->setActionKind('Termin');
+		$pDataFormConfiguration->setActionType('Besichtigung');
 		$pDataFormConfiguration->setOriginContact($originContact);
 		$pDataFormConfiguration->setCharacteristic($characteristic);
 		$pDataFormConfiguration->setRemark('comment');
@@ -454,40 +652,51 @@ class TestClassFormAddressCreator
 
 	/**
 	 * @param string|null $originContact
-	 * @param array $features
+	 * @param array|null $features
+	 * @param string|null $actionKind
+	 * @param string|null $actionType
+	 * @param string $note
 	 * @return array
 	 */
-	private function getAgentsLogParameters($originContact, array $features): array
+	private function getAgentsLogParameters($originContact, $features, $actionKind, $actionType, string $note): array
 	{
 		return [
 			'addressids' => [320],
-			'actionkind' => 'Email',
-			'actiontype' => 'Eingang',
+			'actionkind' => $actionKind,
+			'actiontype' => $actionType,
 			'origincontact' => $originContact,
 			'features' => $features,
-			'note' => 'comment',
+			'note' => $note,
 		];
 	}
 
 	/**
 	 * @param string|null $originContact
-	 * @param array $features
+	 * @param array|null $features
+	 * @param string|null $actionKind
+	 * @param string|null $actionType
+	 * @param string $note
 	 */
-	private function expectAgentsLog($originContact, array $features)
+	private function expectAgentsLog($originContact, $features, $actionKind = 'Termin', $actionType = 'Besichtigung',
+		string $note = 'comment')
 	{
 		$this->_pSDKWrapper->addResponseByParameters(onOfficeSDK::ACTION_ID_CREATE, 'agentslog', '',
-			$this->getAgentsLogParameters($originContact, $features), null,
+			$this->getAgentsLogParameters($originContact, $features, $actionKind, $actionType, $note), null,
 			json_decode(file_get_contents(__DIR__.'/resources/FormPostContact/ApiResponseCreateAgentLog.json'), true));
 	}
 
 	/**
 	 * @param string|null $originContact
-	 * @param array $features
+	 * @param array|null $features
+	 * @param string|null $actionKind
+	 * @param string|null $actionType
+	 * @param string $note
 	 */
-	private function assertAgentsLogSent($originContact, array $features)
+	private function assertAgentsLogSent($originContact, $features, $actionKind = 'Termin', $actionType = 'Besichtigung',
+		string $note = 'comment')
 	{
 		$expectedRequest = json_encode([onOfficeSDK::ACTION_ID_CREATE, 'agentslog', '',
-			$this->getAgentsLogParameters($originContact, $features), null]);
+			$this->getAgentsLogParameters($originContact, $features, $actionKind, $actionType, $note), null]);
 		$this->assertContains($expectedRequest, $this->_pSDKWrapper->getRequestArray());
 	}
 

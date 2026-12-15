@@ -200,6 +200,12 @@ class InputModelDBFactoryConfigForm
 	/** */
 	const TASK_STATUS_NEED_CLARIFICATION = 8;
 
+	/** kind of action whose types are the task types */
+	const ACTION_KIND_TASK = 'Aufgabe';
+
+	/** task type onOffice does not list in the types, but accepts */
+	const TASK_TYPE_CALLBACK = 'Rückruf';
+
 	/** */
 	const INPUT_FORM_MULTIPAGE_TITLE_VALUE = 'multiPageTitleValue';
 

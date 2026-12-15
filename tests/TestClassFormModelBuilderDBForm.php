@@ -987,4 +987,137 @@ class TestClassFormModelBuilderDBForm
 		$this->assertEquals($pInputModelDB->getHtmlType(), 'select');
 		$this->assertEquals($pInputModelDB->getLabel(), 'Processor');
 	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelActionKind
+	 */
+	public function testCreateInputModelActionKindKeepsValueDeletedInOnOffice()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		$this->_pInstance->setValues(['actionkind' => 'GoneKind']);
+
+		$pInputModelDB = $this->_pInstance->createInputModelActionKind();
+
+		$this->assertSame('GoneKind', $pInputModelDB->getValue());
+		$this->assertStringStartsWith('GoneKind (', $pInputModelDB->getValuesAvailable()['GoneKind']);
+		$this->assertSame(['GoneKind'], $pInputModelDB->getValuesDeletedInOnOffice());
+		$this->assertNotEmpty($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelActionKind
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelActionType
+	 */
+	public function testCreateInputModelActionKindAndTypeKeepExistingValues()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		$this->_pInstance->setValues(['actionkind' => 'Termin', 'actiontype' => 'Besichtigung']);
+
+		foreach ([$this->_pInstance->createInputModelActionKind(), $this->_pInstance->createInputModelActionType()] as $pInputModelDB) {
+			$this->assertSame([], $pInputModelDB->getValuesDeletedInOnOffice());
+			$this->assertNull($pInputModelDB->getHintHtml());
+		}
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelActionType
+	 */
+	public function testCreateInputModelActionTypeKeepsValueDeletedInOnOffice()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		$this->_pInstance->setValues(['actionkind' => 'Termin', 'actiontype' => 'GoneType']);
+
+		$pInputModelDB = $this->_pInstance->createInputModelActionType();
+
+		$this->assertSame('GoneType', $pInputModelDB->getValue());
+		$this->assertArrayHasKey('Besichtigung', $pInputModelDB->getValuesAvailable());
+		$this->assertSame(['GoneType'], $pInputModelDB->getValuesDeletedInOnOffice());
+		$this->assertNotEmpty($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelActionType
+	 */
+	public function testCreateInputModelActionTypeOfDeletedActionKind()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		$this->_pInstance->setValues(['actionkind' => 'GoneKind', 'actiontype' => 'Besichtigung']);
+
+		$pInputModelDB = $this->_pInstance->createInputModelActionType();
+
+		$this->assertSame(['Besichtigung'], $pInputModelDB->getValuesDeletedInOnOffice());
+		// the hint of the type of action covers it
+		$this->assertNull($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskType
+	 */
+	public function testCreateInputModelTaskTypeKeepsValueDeletedInOnOffice()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		$this->_pInstance->setValues(['taskType' => 999]);
+
+		$pInputModelDB = $this->_pInstance->createInputModelTaskType();
+
+		$this->assertStringStartsWith('999 (', $pInputModelDB->getValuesAvailable()[999]);
+		$this->assertSame(['999'], $pInputModelDB->getValuesDeletedInOnOffice());
+		$this->assertNotEmpty($pInputModelDB->getHintHtml());
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskType
+	 */
+	public function testCreateInputModelTaskTypeWithoutTaskType()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+
+		foreach ([0, 217] as $taskType) {
+			$this->_pInstance->setValues(['taskType' => $taskType]);
+			$pInputModelDB = $this->_pInstance->createInputModelTaskType();
+
+			$this->assertSame([], $pInputModelDB->getValuesDeletedInOnOffice());
+			$this->assertNull($pInputModelDB->getHintHtml());
+		}
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskResponsibility
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskProcessor
+	 */
+	public function testCreateInputModelTaskUsersKeepUserDeletedInOnOffice()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		$this->_pInstance->setValues(['taskResponsibility' => 'gone', 'taskProcessor' => 'gone']);
+
+		foreach ([$this->_pInstance->createInputModelTaskResponsibility(), $this->_pInstance->createInputModelTaskProcessor()] as $pInputModelDB) {
+			$this->assertSame('gone', $pInputModelDB->getValue());
+			$this->assertStringStartsWith('gone (', $pInputModelDB->getValuesAvailable()['gone']);
+			$this->assertSame(['gone'], $pInputModelDB->getValuesDeletedInOnOffice());
+			$this->assertNotEmpty($pInputModelDB->getHintHtml());
+		}
+	}
+
+	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskResponsibility
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskProcessor
+	 */
+	public function testCreateInputModelTaskUsersKeepExistingUser()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		$this->_pInstance->setValues(['taskResponsibility' => 'tester1', 'taskProcessor' => 'tester2']);
+
+		foreach ([$this->_pInstance->createInputModelTaskResponsibility(), $this->_pInstance->createInputModelTaskProcessor()] as $pInputModelDB) {
+			$this->assertSame([], $pInputModelDB->getValuesDeletedInOnOffice());
+			$this->assertNull($pInputModelDB->getHintHtml());
+		}
+	}
 }

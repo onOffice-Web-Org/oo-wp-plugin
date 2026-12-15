@@ -32,10 +32,12 @@ use onOffice\WPlugin\API\ApiClientException;
 use onOffice\WPlugin\Cache\CacheHandler;
 use onOffice\WPlugin\DataFormConfiguration\DataFormConfiguration;
 use onOffice\WPlugin\Field\Collection\FieldLoaderGeneric;
+use onOffice\WPlugin\Field\Collection\FieldLoaderSupervisorValues;
 use onOffice\WPlugin\Field\Collection\FieldsCollectionBuilder;
 use onOffice\WPlugin\Field\Collection\FieldsCollectionBuilderShort;
 use onOffice\WPlugin\Field\UnknownFieldException;
 use onOffice\WPlugin\FormData;
+use onOffice\WPlugin\Model\InputModel\InputModelDBFactoryConfigForm;
 use onOffice\WPlugin\SDKWrapper;
 use onOffice\WPlugin\Types\FieldsCollection;
 use onOffice\WPlugin\Types\FieldTypes;
@@ -633,16 +635,18 @@ class FormAddressCreator
 	 */
 	public function createAgentsLog(DataFormConfiguration $pFormConfig, int $addressId, ?int $estateId = null)
 	{
+		if (empty($pFormConfig->getActionKind()) && empty($pFormConfig->getActionType()) && empty($pFormConfig->getCharacteristic()) && empty($pFormConfig->getRemark())) {
+			return;
+		}
 		$features = array_values(array_filter(explode(',', $pFormConfig->getCharacteristic()),
 			function (string $feature): bool { return $feature !== ''; }));
 		[$originContact, $features] = $this->filterAvailableActivityValues($pFormConfig->getOriginContact(), $features);
-		if (empty($pFormConfig->getActionKind()) && empty($pFormConfig->getActionType()) && $features === [] && empty($pFormConfig->getRemark())) {
-			return;
-		}
+		[$actionKind, $actionType] = $this->filterAvailableActionKindAndType
+			($pFormConfig->getActionKind(), $pFormConfig->getActionType());
 		$requestParams = [
 			'addressids' => [$addressId],
-			'actionkind' => $pFormConfig->getActionKind() ?: null,
-			'actiontype' => $pFormConfig->getActionType() ?: null,
+			'actionkind' => $actionKind ?: null,
+			'actiontype' => $actionType ?: null,
 			'origincontact' => $originContact ?: null,
 			'features' => $features ?: null,
 			'note' => $pFormConfig->getRemark(),
@@ -693,6 +697,118 @@ class FormAddressCreator
 	}
 
 	/**
+	 * Drops a kind or type of action that onOffice no longer offers: the API rejects the whole
+	 * activity with "Unknown kind of action" (100) or "Unknown type of action" (101).
+	 *
+	 * @param string $actionKind
+	 * @param string $actionType
+	 * @return array [kind, type of action] that still exist in onOffice
+	 */
+	private function filterAvailableActionKindAndType(string $actionKind, string $actionType): array
+	{
+		if ($actionKind === '' && $actionType === '') {
+			return ['', ''];
+		}
+
+		$actionKindTypes = $this->getActionKindTypes();
+		if ($actionKindTypes === null) {
+			// nothing from onOffice: we can't tell what was deleted, so send as before
+			return [$actionKind, $actionType];
+		}
+		if (!isset($actionKindTypes[$actionKind])) {
+			// the types belong to the kind of action, so they go with it
+			return ['', ''];
+		}
+		$actionTypes = $actionKindTypes[$actionKind]['types'] ?? [];
+		if (!is_array($actionTypes) || !array_key_exists($actionType, $actionTypes)) {
+			$actionType = '';
+		}
+
+		return [$actionKind, $actionType];
+	}
+
+	/**
+	 * Same request as the form settings, so both share the cache and agree on what is deleted.
+	 *
+	 * @return array|null kinds of action by key, null if onOffice delivered nothing
+	 */
+	private function getActionKindTypes()
+	{
+		$pApiClientAction = new APIClientActionGeneric
+			($this->_pSDKWrapper, onOfficeSDK::ACTION_ID_GET, 'actionkindtypes');
+		$pApiClientAction->setParameters(['lang' => Language::getDefault()]);
+		try {
+			$pApiClientAction->addRequestToQueue()->sendRequests();
+			$records = $pApiClientAction->getResultRecords();
+		} catch (ApiClientException $pException) {
+			return null;
+		}
+		if (empty($records)) {
+			return null;
+		}
+
+		$actionKindTypes = [];
+		foreach (array_column($records, 'elements') as $elements) {
+			$actionKindTypes[$elements['key']] = $elements;
+		}
+
+		return $actionKindTypes;
+	}
+
+	/**
+	 * Same rule as the task types in the form settings.
+	 *
+	 * @param array $actionKindTypes
+	 * @return array database ids of the task types onOffice still offers
+	 */
+	private function getAvailableTaskTypeIds(array $actionKindTypes): array
+	{
+		$task = $actionKindTypes[InputModelDBFactoryConfigForm::ACTION_KIND_TASK] ?? [];
+		$taskTypeIds = [];
+		foreach ($task['typesByDatabaseId'] ?? [] as $id => $type) {
+			if (isset($task['types'][$type]) || $type === InputModelDBFactoryConfigForm::TASK_TYPE_CALLBACK) {
+				$taskTypeIds[] = (string) $id;
+			}
+		}
+
+		return $taskTypeIds;
+	}
+
+	/**
+	 * onOffice accepts a deleted user, but the task then belongs to nobody.
+	 *
+	 * @param string $responsibility
+	 * @param string $processor
+	 * @return array [responsibility, processor] that still exist in onOffice
+	 */
+	private function filterAvailableUsers(string $responsibility, string $processor): array
+	{
+		if ($responsibility === '' && $processor === '') {
+			return ['', ''];
+		}
+
+		// same users as the form settings offer
+		$pFieldLoader = new FieldLoaderSupervisorValues($this->_pSDKWrapper, true);
+		$userNames = [];
+		try {
+			foreach ($pFieldLoader->load() as $fieldProperties) {
+				$userNames = $fieldProperties['permittedvalues'] ?? [];
+			}
+		} catch (ApiClientException $pException) {
+			$userNames = [];
+		}
+		if ($userNames === []) {
+			// nothing from onOffice: we can't tell what was deleted, so send as before
+			return [$responsibility, $processor];
+		}
+
+		return [
+			array_key_exists($responsibility, $userNames) ? $responsibility : '',
+			array_key_exists($processor, $userNames) ? $processor : '',
+		];
+	}
+
+	/**
 	 * Same request as the form settings, so both share the cache and agree on what is deleted.
 	 *
 	 * @return array|null fields by name, null if onOffice delivered nothing
@@ -737,14 +853,22 @@ class FormAddressCreator
 		if (empty($pFormConfig->getTaskType()) || empty($pFormConfig->getTaskStatus())) {
 			return;
 		}
+		$actionKindTypes = $this->getActionKindTypes();
+		if ($actionKindTypes !== null &&
+			!in_array((string) $pFormConfig->getTaskType(), $this->getAvailableTaskTypeIds($actionKindTypes), true)) {
+			// onOffice rejects a deleted task type (252), and there is no task without a type
+			return;
+		}
+		[$responsibility, $processor] = $this->filterAvailableUsers
+			($pFormConfig->getTaskResponsibility(), $pFormConfig->getTaskProcessor());
 
 		$requestParams = [
 			'data' => [
 				'Prio' => $pFormConfig->getTaskPriority(),
-				'Verantwortung' => $pFormConfig->getTaskResponsibility(),
+				'Verantwortung' => $responsibility,
 				'Art' => $pFormConfig->getTaskType(),
 				'Status' => $pFormConfig->getTaskStatus(),
-				'Bearbeiter' => $pFormConfig->getTaskProcessor(),
+				'Bearbeiter' => $processor,
 				'Betreff' => $pFormConfig->getTaskSubject(),
 				'Aufgabe' => $pFormConfig->getTaskDescription()
 			],
