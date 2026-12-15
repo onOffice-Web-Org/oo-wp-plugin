@@ -98,7 +98,6 @@ class InputFieldSelectRenderer
 			} else {
 				echo '<option value="'.esc_html($key).'" '
 					.($key == $this->getSelectedValue() ? ' selected="selected" ' : null)
-					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes only
 					.$this->renderAttributesDeletedInOnOffice($key).'>'
 					.esc_html($label)
 					.'</option>';

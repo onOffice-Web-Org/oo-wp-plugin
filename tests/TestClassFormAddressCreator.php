@@ -472,6 +472,35 @@ class TestClassFormAddressCreator
 		$this->assertAgentsLogSent(null, null, null, null, '');
 	}
 
+	public function testCreateAgentsLogWithOnlyOriginContact()
+	{
+		$this->addActivityFieldsResponseToSKDWrapper($this->getActivityFieldRecords());
+		$pDataFormConfiguration = new DataFormConfiguration();
+		$pDataFormConfiguration->setOriginContact('Bauschild');
+		$this->expectAgentsLog('Bauschild', null, null, null, '');
+
+		$this->_pSubject->createAgentsLog($pDataFormConfiguration, 320);
+
+		$this->assertAgentsLogSent('Bauschild', null, null, null, '');
+	}
+
+	public function testCreateAgentsLogUsesLastModuleLikeFormSettings()
+	{
+		$this->addActivityFieldsResponseToSKDWrapper([
+			['id' => 'agentsLog', 'type' => '', 'elements' => [
+				'label' => 'Activities', 'merkmal' => ['permittedvalues' => ['secret_sale' => 'Secret Sale']]]],
+			['id' => 'address', 'type' => '', 'elements' => [
+				'label' => 'Address', 'merkmal' => ['permittedvalues' => ['other' => 'Other']],
+				'HerkunftKontakt' => ['permittedvalues' => ['Bauschild' => 'Bauschild']]]],
+		]);
+		$this->addActionKindTypesResponseToSKDWrapper();
+		$this->expectAgentsLog('Bauschild', ['other']);
+
+		$this->_pSubject->createAgentsLog($this->createActivityConfiguration('Bauschild', 'secret_sale,other'), 320);
+
+		$this->assertAgentsLogSent('Bauschild', ['other']);
+	}
+
 	public function testCreateTaskDropsUsersDeletedInOnOffice()
 	{
 		$this->addActionKindTypesResponseToSKDWrapper();
@@ -494,6 +523,20 @@ class TestClassFormAddressCreator
 		foreach ($this->_pSDKWrapper->getRequestArray() as $request) {
 			$this->assertStringStartsNotWith($taskRequestStart, $request);
 		}
+	}
+
+	public function testCreateTaskWithoutTaskTypesFromOnOfficeSendsAsBefore()
+	{
+		// e.g. missing rights: kinds of action arrive, but no task types
+		$actionKindTypes = json_decode(file_get_contents(__DIR__.'/resources/ApiResponseActionKindTypes.json'), true);
+		$this->addActionKindTypesResponseToSKDWrapper(array_values(array_filter($actionKindTypes['data']['records'],
+			function (array $record): bool { return $record['elements']['key'] !== 'Aufgabe'; })));
+		$this->addSupervisorResponsesToSKDWrapper(true);
+		$this->expectTask(999, 'tester1', 'tester2');
+
+		$this->_pSubject->createTask($this->createTaskConfiguration(999, 'tester1', 'tester2'), 320);
+
+		$this->assertContains($this->getTaskRequest(999, 'tester1', 'tester2'), $this->_pSDKWrapper->getRequestArray());
 	}
 
 	public function testCreateTaskWithoutDataFromOnOfficeSendsAsBefore()

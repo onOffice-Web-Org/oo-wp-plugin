@@ -635,7 +635,8 @@ class FormAddressCreator
 	 */
 	public function createAgentsLog(DataFormConfiguration $pFormConfig, int $addressId, ?int $estateId = null)
 	{
-		if (empty($pFormConfig->getActionKind()) && empty($pFormConfig->getActionType()) && empty($pFormConfig->getCharacteristic()) && empty($pFormConfig->getRemark())) {
+		if (empty($pFormConfig->getActionKind()) && empty($pFormConfig->getActionType()) && empty($pFormConfig->getCharacteristic())
+			&& empty($pFormConfig->getRemark()) && empty($pFormConfig->getOriginContact())) {
 			return;
 		}
 		$features = array_values(array_filter(explode(',', $pFormConfig->getCharacteristic()),
@@ -759,7 +760,7 @@ class FormAddressCreator
 	 * Same rule as the task types in the form settings.
 	 *
 	 * @param array $actionKindTypes
-	 * @return array database ids of the task types onOffice still offers
+	 * @return array database ids of the task types onOffice still offers, empty if it delivered none
 	 */
 	private function getAvailableTaskTypeIds(array $actionKindTypes): array
 	{
@@ -835,7 +836,8 @@ class FormAddressCreator
 
 		$fields = [];
 		foreach (array_column($records, 'elements') as $elements) {
-			$fields += $elements;
+			// later modules win, like in the form settings
+			$fields = array_merge($fields, $elements);
 		}
 
 		return $fields;
@@ -854,8 +856,9 @@ class FormAddressCreator
 			return;
 		}
 		$actionKindTypes = $this->getActionKindTypes();
-		if ($actionKindTypes !== null &&
-			!in_array((string) $pFormConfig->getTaskType(), $this->getAvailableTaskTypeIds($actionKindTypes), true)) {
+		$taskTypeIds = $actionKindTypes !== null ? $this->getAvailableTaskTypeIds($actionKindTypes) : [];
+		// without task types from onOffice we can't tell what was deleted, so send as before
+		if ($taskTypeIds !== [] && !in_array((string) $pFormConfig->getTaskType(), $taskTypeIds, true)) {
 			// onOffice rejects a deleted task type (252), and there is no task without a type
 			return;
 		}

@@ -1433,9 +1433,9 @@ class FormModelBuilderDBForm
 		$pInputModelTaskType->setValue($this->getValue('taskType'));
 		$taskTypeValue = (string) ($this->getValue('taskType') ?? '');
 		$taskType = ['' => __('Please choose', 'onoffice-for-wp-websites')] + $this->_taskType;
-		// 0 is stored for "no task type"
+		// 0 is stored for "no task type"; without task types from onOffice nothing counts as deleted
 		$deletedTaskType = $this->setValuesAvailableKeepingDeleted($pInputModelTaskType, $taskType,
-			$this->_actionKind !== [] && !in_array($taskTypeValue, ['', '0'], true) ? [$taskTypeValue] : []);
+			$this->_taskType !== [] && !in_array($taskTypeValue, ['', '0'], true) ? [$taskTypeValue] : []);
 		if ($deletedTaskType !== []) {
 			$pInputModelTaskType->setHintHtml(__('The selected task type was deactivated or deleted in onOffice. Tasks are currently not created. Please select another task type.', 'onoffice-for-wp-websites'));
 		}

@@ -1088,6 +1088,23 @@ class TestClassFormModelBuilderDBForm
 	}
 
 	/**
+	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskType
+	 */
+	public function testCreateInputModelTaskTypeWithoutTaskTypesFromOnOffice()
+	{
+		$this->_pInstance->setFormType('contact');
+		$this->_pInstance->generate('test');
+		// kinds of action arrive, but no task types: sent as before, so nothing is marked
+		$this->setPrivateProperty('_taskType', []);
+		$this->_pInstance->setValues(['taskType' => 999]);
+
+		$pInputModelDB = $this->_pInstance->createInputModelTaskType();
+
+		$this->assertSame([], $pInputModelDB->getValuesDeletedInOnOffice());
+		$this->assertNull($pInputModelDB->getHintHtml());
+	}
+
+	/**
 	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskResponsibility
 	 * @covers onOffice\WPlugin\Model\FormModelBuilder\FormModelBuilderDBForm::createInputModelTaskProcessor
 	 */
