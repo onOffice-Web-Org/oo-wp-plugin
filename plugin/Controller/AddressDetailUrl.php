@@ -41,8 +41,8 @@ class AddressDetailUrl
 	public function createAddressDetailLink(
 		string $url,
 		int    $addressId,
-		string $title = null,
-		string $oldUrl = null,
+		?string $title = null,
+		?string $oldUrl = null,
 		bool   $flag = false): string
 	{
 		$urlLsSwitcher = $url;
@@ -124,7 +124,7 @@ class AddressDetailUrl
 	 * @param bool $pAddressRedirection
 	 * @return string
 	 */
-	public function getUrlWithAddressTitle(int $addressId, string $title = null, string $oldUrl = null, bool $isUrlHaveTitle = false, bool $pAddressRedirection = false): string
+	public function getUrlWithAddressTitle(int $addressId, ?string $title = null, ?string $oldUrl = null, bool $isUrlHaveTitle = false, bool $pAddressRedirection = false): string
 	{
 		$getParameters = [];
 		$urlElements = wp_parse_url($oldUrl);

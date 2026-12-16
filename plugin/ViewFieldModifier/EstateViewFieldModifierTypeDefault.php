@@ -44,7 +44,7 @@ class EstateViewFieldModifierTypeDefault
 	 *
 	 */
 
-	public function __construct(array $viewFields, EstateStatusLabel $pEstateStatusLabel = null)
+	public function __construct(array $viewFields, ?EstateStatusLabel $pEstateStatusLabel = null)
 	{
 		parent::__construct($viewFields);
 		$this->_pEstateStatusLabel = $pEstateStatusLabel ?? new EstateStatusLabel();

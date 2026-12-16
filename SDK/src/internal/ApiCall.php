@@ -97,7 +97,7 @@ class ApiCall
 	 * @throws HttpFetchNoResultException
 	 */
 
-	public function sendRequests($token, $secret, HttpFetch $httpFetch = null, bool $saveToCache = true, $claim = null)
+	public function sendRequests($token, $secret, ?HttpFetch $httpFetch = null, bool $saveToCache = true, $claim = null)
 	{
 		$this->collectOrGatherRequests($token, $secret, $httpFetch, $saveToCache, $claim);
 	}
@@ -115,7 +115,7 @@ class ApiCall
 		$token,
 		array $actionParameters,
 		array $actionParametersOrder,
-		HttpFetch $httpFetch = null,
+		?HttpFetch $httpFetch = null,
 		bool $saveToCache = true
 	) {
 		if (count($actionParameters) === 0)
@@ -212,7 +212,7 @@ class ApiCall
 	 * @throws HttpFetchNoResultException
 	 */
 
-	private function collectOrGatherRequests($token, $secret, HttpFetch $httpFetch = null, bool $saveToCache = true, $claim = null)
+	private function collectOrGatherRequests($token, $secret, ?HttpFetch $httpFetch = null, bool $saveToCache = true, $claim = null)
 	{
 		$actionParameters = array();
 		$actionParametersOrder = array();
@@ -265,6 +265,18 @@ class ApiCall
 
 			// 2. Check DB cache (existing logic for list-based caching)
 			$cachedResponse = $this->getFromCache($cacheParameters);
+
+			if ($cachedResponse === null && $cacheKey !== $requestKey)
+			{
+				$exactResponse = $this->getFromCache($usedParameters);
+				if ($exactResponse !== null)
+				{
+					$this->_responses[$requestId] = new Response($pRequest, $exactResponse);
+					$this->applyFreshGeoFiltering([$pRequest]);
+					self::$_inMemoryCache[$requestKey] = $this->_responses[$requestId]->getResponseData();
+					continue;
+				}
+			}
 
 			if ($cachedResponse === null)
 			{
@@ -652,8 +664,9 @@ class ApiCall
 				if($fieldName == "veroeffentlichen" || $fieldName == "referenz" || $fieldName == "homepage_veroeffentlichen")
 					continue;
 				foreach ($value as $fieldValue) {
-					$op = $fieldValue["op"];
-					$val = $fieldValue["val"];
+					$op = $fieldValue["op"] ?? null;
+					$val = $fieldValue["val"] ?? null;
+					$fieldType = $fieldTypes[$fieldName] ?? null;
 					if($val === null || (is_string($val) && trim($val) === ''))
 						continue;
 
@@ -666,28 +679,28 @@ class ApiCall
 						}
 						if(is_array($val))
 						{
-							if(!in_array($item["elements"][$fieldName],$val)){
+							if(!in_array($item["elements"][$fieldName] ?? null,$val)){
 								unset($filteredArray[$index]);
 								break 2;
 							}
 
 						} else {
 							//int compare
-							if($fieldTypes[$fieldName] === "integer"
+							if($fieldType === "integer"
 								&& intval($itemRaw["elements"][$fieldName]) != intval($val))
 							{
 								unset($filteredArray[$index]);
 								break 2;
 							}
 							//float compare
-							if($fieldTypes[$fieldName] === "float"
+							if($fieldType === "float"
 								&& floatval($itemRaw["elements"][$fieldName]) != floatval($val))
 							{
 								unset($filteredArray[$index]);
 								break 2;
 							}
 							//boolean compare
-							if($fieldTypes[$fieldName] === "boolean"
+							if($fieldType === "boolean"
 								&& (intval($itemRaw["elements"][$fieldName]) != intval($val)))
 							{
 								unset($filteredArray[$index]);
@@ -695,7 +708,7 @@ class ApiCall
 							}
 
 							//string compare
-							if(($fieldTypes[$fieldName] === "varchar" || $fieldTypes[$fieldName] === "varchar")
+							if(($fieldType === "varchar" || $fieldType === "varchar")
 								&& mb_strtolower($item["elements"][$fieldName]) != mb_strtolower($val)){
 								unset($filteredArray[$index]);
 								break 2;
@@ -706,28 +719,28 @@ class ApiCall
 					{
 						if(is_array($val))
 						{
-							if(!in_array($item["elements"][$fieldName],$val)){
+							if(!in_array($item["elements"][$fieldName] ?? null,$val)){
 								unset($filteredArray[$index]);
 								break 2;
 							}
 
 						} else {
 							//int compare
-							if($fieldTypes[$fieldName] === "integer"
+							if($fieldType === "integer"
 								&& intval($itemRaw["elements"][$fieldName]) == intval($val))
 							{
 								unset($filteredArray[$index]);
 								break 2;
 							}
 							//float compare
-							if($fieldTypes[$fieldName] === "float"
+							if($fieldType === "float"
 								&& floatval($itemRaw["elements"][$fieldName]) == floatval($val))
 							{
 								unset($filteredArray[$index]);
 								break 2;
 							}
 							//boolean compare
-							if($fieldTypes[$fieldName] === "boolean"
+							if($fieldType === "boolean"
 								&& boolval($itemRaw["elements"][$fieldName]) == boolval($val))
 							{
 								unset($filteredArray[$index]);
@@ -735,7 +748,7 @@ class ApiCall
 							}
 
 							//string compare
-							if(mb_strtolower($item["elements"][$fieldName]) == mb_strtolower($val)){
+							if(mb_strtolower($item["elements"][$fieldName] ?? '') == mb_strtolower($val)){
 								unset($filteredArray[$index]);
 								break 2;
 							}
@@ -801,7 +814,7 @@ class ApiCall
 					elseif ($op === '<=')
 					{
 						if(!array_key_exists($fieldName,$itemRaw["elements"])
-							|| $this->isBigger($val, $itemRaw["elements"][$fieldName], $fieldTypes[$fieldName])) {
+							|| $this->isBigger($val, $itemRaw["elements"][$fieldName], $fieldType)) {
 							unset($filteredArray[$index]);
 							break 2;
 						}
@@ -809,7 +822,7 @@ class ApiCall
 					elseif ($op === '>=')
 					{
 						if(!array_key_exists($fieldName,$itemRaw["elements"])
-							|| $this->isSmaller($val, $itemRaw["elements"][$fieldName], $fieldTypes[$fieldName])) {
+							|| $this->isSmaller($val, $itemRaw["elements"][$fieldName], $fieldType)) {
 							unset($filteredArray[$index]);
 							break 2;
 						}
@@ -1006,7 +1019,7 @@ class ApiCall
 	private function getFromHttp(
 		$token,
 		$actionParameters,
-		HttpFetch $httpFetch = null
+		?HttpFetch $httpFetch = null
 	) {
 
 		$request = array

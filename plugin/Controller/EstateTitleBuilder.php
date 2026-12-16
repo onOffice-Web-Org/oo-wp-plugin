@@ -60,10 +60,10 @@ class EstateTitleBuilder
 	 */
 
 	public function __construct(
-		ViewFieldModifierFactory $pViewFieldModifierFactory = null,
-		DataDetailViewHandler $pDataDetailViewHandler = null,
-		EstateDetail $pEstateDetail = null,
-		DefaultFilterBuilderDetailView $pDefaultFilterBuilder = null)
+		?ViewFieldModifierFactory $pViewFieldModifierFactory = null,
+		?DataDetailViewHandler $pDataDetailViewHandler = null,
+		?EstateDetail $pEstateDetail = null,
+		?DefaultFilterBuilderDetailView $pDefaultFilterBuilder = null)
 	{
 		$this->_pViewFieldModifierFactory = $pViewFieldModifierFactory ??
 			new ViewFieldModifierFactory(onOfficeSDK::MODULE_ESTATE);

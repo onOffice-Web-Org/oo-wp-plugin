@@ -91,7 +91,7 @@ abstract class RecordManagerRead
 	 *
 	 */
 
-	public function addColumn(string $column, string $alias = null)
+	public function addColumn(string $column, ?string $alias = null)
 	{
 		$column = isset($alias)
 		? "`" . esc_sql($column) . "` AS `" . esc_sql($alias) . "`"

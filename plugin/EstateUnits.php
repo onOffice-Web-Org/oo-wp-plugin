@@ -51,7 +51,7 @@ class EstateUnits
 	 * @param EstateUnitsConfigurationBase $pEstateUnitsConfiguration
 	 */
 	public function __construct(DataListView $pDataListView,
-		EstateUnitsConfigurationBase $pEstateUnitsConfiguration = null)
+		?EstateUnitsConfigurationBase $pEstateUnitsConfiguration = null)
 	{
 		$this->_pEstateUnitsConfiguration = $pEstateUnitsConfiguration ??
 			new EstateUnitsConfigurationDefault($pDataListView);

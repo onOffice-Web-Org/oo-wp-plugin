@@ -159,7 +159,7 @@ abstract class InputFieldRenderer
 	protected function getFieldnames(
 		FieldModuleCollection $pExtraFieldsCollection,
 		bool $inactiveOnly = false,
-		FieldnamesEnvironment $pEnvironment = null
+		?FieldnamesEnvironment $pEnvironment = null
 	): Fieldnames {
 		$pContainerBuilder = new ContainerBuilder();
 		$pContainerBuilder->addDefinitions( ONOFFICE_DI_CONFIG_PATH );

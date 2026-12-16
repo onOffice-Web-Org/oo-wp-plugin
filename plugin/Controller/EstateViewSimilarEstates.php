@@ -61,7 +61,7 @@ class EstateViewSimilarEstates
 	 */
 
 	public function __construct(DataViewSimilarEstates $pDataDetailView,
-		EstateViewSimilarEstatesEnvironment $pEnvironment = null)
+		?EstateViewSimilarEstatesEnvironment $pEnvironment = null)
 	{
 		$this->_pFilterConfiguration = new FilterConfigurationSimilarEstates($pDataDetailView);
 		$this->_pEnvironment = $pEnvironment ?? new EstateViewSimilarEstatesEnvironmentDefault

@@ -48,8 +48,8 @@ class DataDetailViewCheckAccessControl
 	 */
 
 	public function __construct(
-		DataDetailViewHandler $pDataDetailViewHandler = null,
-		EstateListFactory $pEstateDetailFactory = null
+		?DataDetailViewHandler $pDataDetailViewHandler = null,
+		?EstateListFactory $pEstateDetailFactory = null
 	) {
 		$this->pDataDetailViewHandler = $pDataDetailViewHandler ?? new DataDetailViewHandler();
 		$this->estateListFactory = $pEstateDetailFactory ?? new EstateListFactory($this->pDataDetailViewHandler);

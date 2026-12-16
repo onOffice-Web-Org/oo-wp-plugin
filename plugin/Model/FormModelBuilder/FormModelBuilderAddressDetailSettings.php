@@ -76,7 +76,7 @@ class FormModelBuilderAddressDetailSettings
 	 * @throws Exception
 	 */
 
-	public function __construct(Container $pContainer = null, Fieldnames $pFieldnames = null)
+	public function __construct(?Container $pContainer = null, ?Fieldnames $pFieldnames = null)
 	{
 		$pContainerBuilder = new ContainerBuilder;
 		$pContainerBuilder->addDefinitions(ONOFFICE_DI_CONFIG_PATH);

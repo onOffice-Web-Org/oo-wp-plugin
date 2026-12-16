@@ -53,7 +53,7 @@ class EstateViewSimilarEstatesEnvironmentDefault
 	 * @param EstateListBase $pEstateList
 	 * @throws Exception
 	 */
-	public function __construct(DataView $pDataView, EstateListBase $pEstateList = null)
+	public function __construct(DataView $pDataView, ?EstateListBase $pEstateList = null)
 	{
 		$this->_pEstateList = $pEstateList ?? new EstateList($pDataView);
 		$this->_pEstateList->setFormatOutput(false);

@@ -50,7 +50,7 @@ class GeoCoordinates
 	 *
 	 */
 
-	public function __construct(float $latitude = null, float $longitude = null)
+	public function __construct(?float $latitude = null, ?float $longitude = null)
 	{
 		$validFloats = $latitude !== null && $longitude !== null;
 		$this->_latitude = $latitude ?? .0;

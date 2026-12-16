@@ -55,9 +55,9 @@ class GeoSearchBuilderFromInputVars
 	 * @param APIClientActionGeneric|null $pAPIClientActionGeneric
 	 */
 	public function __construct(
-		InputVariableReader $pEstateListInputVariableReader = null,
-		GeoPositionFieldHandler $pGeoPositionFieldHandler = null,
-		APIClientActionGeneric $pAPIClientActionGeneric = null)
+		?InputVariableReader $pEstateListInputVariableReader = null,
+		?GeoPositionFieldHandler $pGeoPositionFieldHandler = null,
+		?APIClientActionGeneric $pAPIClientActionGeneric = null)
 	{
 		$this->_pEstateListInputVariableReader = $pEstateListInputVariableReader ??
 			new InputVariableReader(onOfficeSDK::MODULE_ESTATE);

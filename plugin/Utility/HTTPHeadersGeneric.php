@@ -42,7 +42,7 @@ class HTTPHeadersGeneric
 	 * @param bool $replace
 	 * @param int $responseCode
 	 */
-	public function addHeader(string $header, bool $replace = true, int $responseCode = null)
+	public function addHeader(string $header, bool $replace = true, ?int $responseCode = null)
 	{
 		if ($responseCode !== null) {
 			// @codeCoverageIgnoreStart

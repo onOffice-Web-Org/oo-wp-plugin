@@ -79,7 +79,7 @@ class DefaultFilterBuilderListView
 	public function __construct(
 		DataListView $pDataListView,
 		FieldsCollectionBuilderShort $pFieldsCollectionBuilderShort,
-		DefaultFilterBuilderListViewEnvironment $pEnvironment = null)
+		?DefaultFilterBuilderListViewEnvironment $pEnvironment = null)
 	{
 		$this->_pDataListView = $pDataListView;
 		$this->_pEnvironment = $pEnvironment ?? new DefaultFilterBuilderListViewEnvironmentDefault();

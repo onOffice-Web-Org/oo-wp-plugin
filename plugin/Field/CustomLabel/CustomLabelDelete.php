@@ -85,7 +85,7 @@ class CustomLabelDelete
 	 * @param string $fieldname
 	 * @throws CustomLabelDeleteException
 	 */
-	public function deleteSingleCustomLabelByFieldname(int $formId, string $fieldname, string $locale = null, $pCustomsLabelConfigurationField, $pTranslateLabelConfigurationField)
+	public function deleteSingleCustomLabelByFieldname(int $formId, string $fieldname, ?string $locale, $pCustomsLabelConfigurationField, $pTranslateLabelConfigurationField)
 	{
 		$query = $this->getBaseDeleteQuery($pCustomsLabelConfigurationField, $pTranslateLabelConfigurationField) . " WHERE "
 			. "{$this->_pWPDB->prefix}$pCustomsLabelConfigurationField.form_id = %d AND "

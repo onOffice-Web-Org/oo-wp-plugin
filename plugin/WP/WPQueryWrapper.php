@@ -39,7 +39,7 @@ class WPQueryWrapper
 	 *
 	 */
 
-	public function getWPQuery(int $pListViewId = null): WP_Query
+	public function getWPQuery(?int $pListViewId = null): WP_Query
 	{
 		global $wp_query, $paged;
 		$wpquery = clone $wp_query;

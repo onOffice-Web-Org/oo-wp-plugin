@@ -175,7 +175,7 @@ class __String
 	 *
 	 */
 
-	public function sub(int $start, int $length = null): string
+	public function sub(int $start, ?int $length = null): string
 	{
 		return mb_substr($this->_string, $start, $length);
 	}

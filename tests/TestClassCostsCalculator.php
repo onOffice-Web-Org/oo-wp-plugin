@@ -111,4 +111,29 @@ class TestClassCostsCalculator
 		$totalCostsData = $this->_pCostsCalculator->getTotalCosts($recordRaw, $propertyTransferTax, $externalCommission);
 		$this->assertEquals($totalCostsData, $this->_totalCostsData);
 	}
+
+	public function testGetTotalCostsForStateWithoutTransferTax()
+	{
+		$recordRaw = [
+			'kaufpreis' => '123456.56',
+			'bundesland' => 'Wien',
+			'waehrung' => 'EUR'
+		];
+		$propertyTransferTax = [
+			'Bayern' => 3.5
+		];
+
+		$logFile = tempnam(sys_get_temp_dir(), 'oo-log');
+		$previousLogFile = ini_set('error_log', $logFile);
+		try {
+			$totalCosts = $this->_pCostsCalculator->getTotalCosts($recordRaw, $propertyTransferTax);
+		} finally {
+			ini_set('error_log', $previousLogFile);
+		}
+		$log = file_get_contents($logFile);
+		unlink($logFile);
+
+		$this->assertSame([], $totalCosts);
+		$this->assertSame('', $log);
+	}
 }

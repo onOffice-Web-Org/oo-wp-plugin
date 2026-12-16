@@ -41,7 +41,7 @@ class DataListViewFactory
 	 *
 	 */
 
-	public function __construct(RecordManagerReadListViewEstate $pRecordManagerReadListViewEstate = null)
+	public function __construct(?RecordManagerReadListViewEstate $pRecordManagerReadListViewEstate = null)
 	{
 		$this->setRecordManagerRead($pRecordManagerReadListViewEstate ?? new RecordManagerReadListViewEstate());
 	}

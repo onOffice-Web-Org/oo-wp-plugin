@@ -48,7 +48,7 @@ class Logger
 	 *
 	 */
 
-	public function __construct(LoggerEnvironment $pEnvironment = null)
+	public function __construct(?LoggerEnvironment $pEnvironment = null)
 	{
 		$this->_pEnvironment = $pEnvironment ?? new LoggerEnvironmentDefault();
 	}

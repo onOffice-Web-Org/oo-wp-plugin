@@ -415,7 +415,7 @@ abstract class FormPost
 	 * @param array $inputs
 	 * @return string
 	*/
-	public function generateCustomEmailSubject(string $subject, array $values, int $estateId = null, array $inputs): string
+	public function generateCustomEmailSubject(string $subject, array $values, ?int $estateId, array $inputs): string
 	{
 		preg_match_all('/%%([^%]+)%%/', $subject, $matches);
 		$fields = $matches[1];

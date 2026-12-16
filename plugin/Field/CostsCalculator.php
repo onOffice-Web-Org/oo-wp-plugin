@@ -48,6 +48,11 @@ class CostsCalculator
 	 */
 	public function getTotalCosts(array $recordRaw, array $propertyTransferTax,  ?float $externalCommission = null): array
 	{
+		// Only German states have a transfer tax rate, e.g. Austrian states have none
+		if (!isset($propertyTransferTax[$recordRaw['bundesland'] ?? ''])) {
+			return [];
+		}
+
 		try {
 			$totalCostsData = $this->calculateRawCosts($recordRaw, $propertyTransferTax, $externalCommission);
 			$currencySymbol = $this->getCurrencySymbol();

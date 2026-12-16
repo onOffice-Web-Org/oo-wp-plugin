@@ -78,7 +78,7 @@ class InputFieldComplexSortableDetailListContentDefault
 	 */
 
 	public function render(string $key, bool $isDummy,
-		string $type = null, array $extraInputModels = [], bool $isMutiplePage = false)
+		?string $type = null, array $extraInputModels = [], bool $isMutiplePage = false)
 	{
 		$pFormModel = new FormModel();
 

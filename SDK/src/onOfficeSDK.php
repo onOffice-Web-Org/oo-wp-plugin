@@ -59,7 +59,7 @@ class onOfficeSDK
 	/**
 	 * @param ApiCall|null $apiCall
 	 */
-	public function __construct(ApiCall $apiCall = null)
+	public function __construct(?ApiCall $apiCall = null)
 	{
 		if (null === $apiCall) {
 			$apiCall = new ApiCall();

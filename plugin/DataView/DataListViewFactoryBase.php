@@ -45,7 +45,7 @@ abstract class DataListViewFactoryBase
 	 *
 	 */
 
-	public function getListViewByName(string $listViewName, string $type = null): DataViewFilterableFields
+	public function getListViewByName(string $listViewName, ?string $type = null): DataViewFilterableFields
 	{
 		$pRecordRead = $this->getRecordManagerRead();
 		$record = $pRecordRead->getRowByName($listViewName, $type);

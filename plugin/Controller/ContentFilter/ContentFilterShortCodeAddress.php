@@ -134,7 +134,7 @@ class ContentFilterShortCodeAddress implements ContentFilterShortCode
 	 * @throws NotFoundException
 	 * @throws UnknownViewException
 	 */
-	private function createTemplate(string $addressListName, string $geo = null): Template
+	private function createTemplate(string $addressListName, ?string $geo = null): Template
 	{
 		$page = $this->_pWPQueryWrapper->getWPQuery()->get('paged', 1);
 		$pAddressListView = $this->_pDataListFactory->getListViewByName($addressListName);

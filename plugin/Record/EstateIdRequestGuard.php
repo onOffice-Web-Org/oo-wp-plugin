@@ -67,7 +67,7 @@ class EstateIdRequestGuard
 	 *
 	 */
 
-	public function __construct(EstateListFactory $pEstateDetailFactory, Container $pContainer = null)
+	public function __construct(EstateListFactory $pEstateDetailFactory, ?Container $pContainer = null)
 	{
 		$this->_pEstateDetailFactory = $pEstateDetailFactory;
 		$pContainerBuilder = new ContainerBuilder;

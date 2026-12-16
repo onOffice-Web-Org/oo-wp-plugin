@@ -70,7 +70,7 @@ class DBCache
 		$onofficeSettingsCache = get_option('onoffice-settings-duration-cache');
 		$interval = $this->_options['ttl'];
 		if (!empty($onofficeSettingsCache)) {
-			$interval = wp_get_schedules()[$onofficeSettingsCache]["interval"];
+			$interval = wp_get_schedules()[$onofficeSettingsCache]["interval"] ?? $interval;
 		}
 
 		return time() - $interval;
@@ -87,7 +87,8 @@ class DBCache
 	private function getParametersHashed( array $parameters )
 	{
 		$parametersSerialized = $this->getParametersSerialized( $parameters );
-		if(isset($parameters['parameters']['listname']))
+		// Exact frontend responses must also distinguish pagination, sorting and requested fields.
+		if(isset($parameters['parameters']['listname']) && !isset($parameters['parameters']['params_list_cache']))
 		{
 			$hashParts = [
 				$parameters['parameters']['listname'],

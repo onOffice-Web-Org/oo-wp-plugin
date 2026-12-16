@@ -45,8 +45,8 @@ class EstateDetailUrl
 	public function createEstateDetailLink(
 		string $url,
 		int $estateId,
-		string $title = null,
-		string $oldUrl = null,
+		?string $title = null,
+		?string $oldUrl = null,
 		bool $flag = false,
 		string $switchLocale = ''): string
 	{
@@ -138,7 +138,7 @@ class EstateDetailUrl
 	 * @param bool $pEstateRedirection
 	 * @return string
 	 */
-	public function getUrlWithEstateTitle(int $estateId, string $title = null, string $oldUrl = null, bool $isUrlHaveTitle = false, bool $pEstateRedirection = false): string
+	public function getUrlWithEstateTitle(int $estateId, ?string $title = null, ?string $oldUrl = null, bool $isUrlHaveTitle = false, bool $pEstateRedirection = false): string
 	{
 		$getParameters = [];
 		$urlElements   = wp_parse_url( $oldUrl );

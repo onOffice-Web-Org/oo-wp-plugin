@@ -49,7 +49,7 @@ class RecordManagerDuplicateListViewForm extends RecordManager
 	 * @param Container $_pContainer
 	 * @throws \Exception
 	 */
-	public function __construct(wpdb|WpdbReadCacheProxy $pWPDB, Container $_pContainer = null)
+	public function __construct(wpdb|WpdbReadCacheProxy $pWPDB, ?Container $_pContainer = null)
 	{
 		$this->_pWPDB = $pWPDB;
 		if ($_pContainer === null) {

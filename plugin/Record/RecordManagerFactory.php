@@ -99,7 +99,7 @@ class RecordManagerFactory
 	 */
 
 	public static function createByTypeAndAction(
-        string $type, string $action, int $recordId = null): RecordManager
+        string $type, string $action, ?int $recordId = null): RecordManager
     {
         $pInstance = null;
         $className = self::$_mapping[$type][$action] ?? null;
@@ -138,7 +138,7 @@ class RecordManagerFactory
 	 *
 	 */
 
-	public function create(string $type, string $action, int $recordId = null): RecordManager
+	public function create(string $type, string $action, ?int $recordId = null): RecordManager
 	{
 		return self::createByTypeAndAction($type, $action, $recordId);
 	}

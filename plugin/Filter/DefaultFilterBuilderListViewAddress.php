@@ -73,7 +73,7 @@ class DefaultFilterBuilderListViewAddress
 		DataViewAddress $pDataViewAddress,
 		FieldsCollectionBuilderShort $pFieldsCollectionBuilderShort,
 		CompoundFieldsFilter $pCompoundFields,
-		FilterBuilderInputVariables $pFilterBuilder = null)
+		?FilterBuilderInputVariables $pFilterBuilder = null)
 	{
 		$this->_pDataViewAddress = $pDataViewAddress;
 		$this->_pFilterBuilderInputVars = $pFilterBuilder ?? new FilterBuilderInputVariables

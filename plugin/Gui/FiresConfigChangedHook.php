@@ -44,7 +44,7 @@ trait FiresConfigChangedHook
 	 * @param string $action e.g. RecordManagerFactory::ACTION_DELETE or 'duplicate'
 	 * @param int|null $recordId The affected record ID, if known/singular.
 	 */
-	protected static function fireConfigChangedHook(bool $success, string $type, string $action, int $recordId = null): void
+	protected static function fireConfigChangedHook(bool $success, string $type, string $action, ?int $recordId = null): void
 	{
 		if ($success) {
 			do_action('onoffice/config_changed', $type, $action, $recordId);

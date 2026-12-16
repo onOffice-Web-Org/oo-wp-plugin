@@ -59,7 +59,7 @@ class OutputFields
 		DataViewFilterableFields $pDataView,
 		FieldsCollection $pFieldsCollection,
 		GeoPositionFieldHandlerBase $pGeoPositionFieldHandler,
-		InputVariableReader $pInputVariableReader = null): array
+		?InputVariableReader $pInputVariableReader = null): array
 	{
 		$filterable = $pDataView->getFilterableFields();
 		$hidden = $pDataView->getHiddenFields();

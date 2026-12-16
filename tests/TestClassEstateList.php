@@ -1466,6 +1466,16 @@ class TestClassEstateList
 		$this->assertContains('regionaler_zusatz', $params['data']);
 	}
 
+	public function testAddExtraParamsWithoutSortby()
+	{
+		$this->_pEstateList->getDataView()->setRandom(true);
+		$addExtraParams = Closure::bind(function () {
+			return $this->addExtraParams();
+		}, $this->_pEstateList, EstateList::class);
+
+		$this->assertArrayNotHasKey('sortby', $addExtraParams());
+	}
+
 	public function testGetEstateParametersUsesPageDependentListoffset()
 	{
 		$getEstateParameters = Closure::bind(function (int $currentPage, bool $formatOutput) {

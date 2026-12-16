@@ -86,7 +86,7 @@ class DefaultValueDelete
 	 * @param string $fieldname
 	 * @throws DefaultValueDeleteException
 	 */
-	public function deleteSingleDefaultValueByFieldname(int $formId, string $fieldname, string $locale = null)
+	public function deleteSingleDefaultValueByFieldname(int $formId, string $fieldname, ?string $locale = null)
 	{
 		$query = $this->getBaseDeleteQuery()." WHERE "
 			."{$this->_pWPDB->prefix}oo_plugin_fieldconfig_form_defaults.form_id = %d AND "

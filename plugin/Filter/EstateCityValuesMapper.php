@@ -51,7 +51,7 @@ class EstateCityValuesMapper
 	private $_filterId = 0;
 
 	public function __construct(
-		SDKWrapper $pSDKWrapper = null,
+		?SDKWrapper $pSDKWrapper = null,
 		string $pShowReferenceEstate = '',
 		int $filterId = 0)
 	{
