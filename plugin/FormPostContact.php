@@ -199,6 +199,7 @@ class FormPostContact
 		$pWPQuery = $this->_pFormPostContactConfiguration->getWPQueryWrapper()->getWPQuery();
 		$pWPWrapper = $this->_pFormPostContactConfiguration->getWPWrapper();
 		$addressData = $pFormData->getAddressData($this->getFieldsCollection());
+		$addressData = $this->formatDatesForEmail($addressData);
 		$message = $values['message'] ?? '';
 		$requestParams = [
 			'addressdata' => $addressData,

@@ -682,6 +682,7 @@ class FormPostOwner
 	private function sendContactRequest(string $recipient, int $estateId, array $estateValues, $subject=null)
 	{
 		$addressData = $this->_pFormData->getAddressData($this->getFieldsCollection());
+		$addressData = $this->formatDatesForEmail($addressData);
 		$values = $this->_pFormData->getValues();
 		$filledEstateData = $this->_pEstateFields->getFieldLabelsOfInputs($estateValues, $this->getFieldsCollection());
 		$estateData = array_keys($estateValues);

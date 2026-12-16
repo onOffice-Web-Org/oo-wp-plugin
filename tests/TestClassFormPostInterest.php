@@ -167,6 +167,11 @@ class TestClassFormPostInterest
 				$pFieldEmail->setLabel('E-Mail');
 				$pFieldsCollection->addField($pFieldEmail);
 
+				$pFieldDate = new Field('Datum', onOfficeSDK::MODULE_ADDRESS);
+				$pFieldDate->setType(FieldTypes::FIELD_TYPE_DATE);
+				$pFieldDate->setLabel('Datum');
+				$pFieldsCollection->addField($pFieldDate);
+
 				$pField3 = new Field('objekttyp', onOfficeSDK::MODULE_ESTATE);
 				$pField3->setPermittedvalues(['reihenendhaus' => 'Reihenendhaus', 'reihenhaus' => 'Reihenhaus']);
 				$pField3->setType(FieldTypes::FIELD_TYPE_SINGLESELECT);
@@ -248,6 +253,37 @@ class TestClassFormPostInterest
 		$this->addApiResponseCreateAddress(true);
 		$this->addApiResponseCreateSearchCriteria(true);
 		$this->addApiResponseSendMail(true);
+		$this->_pFormPostInterest->initialCheck($pConfig, 2);
+		$pFormData = $this->_pFormPostInterest->getFormDataInstance('interestform', 2);
+
+		$this->assertEquals(FormPost::MESSAGE_SUCCESS, $pFormData->getStatus());
+	}
+
+	public function testDateFormat()
+	{
+		update_option('date_format', 'd.m.Y');
+		$_POST = [
+			'Vorname' => 'John',
+			'Name' => 'Doe',
+			'Email' => 'john@doemail.com',
+			'Datum' => '2002-08-06',
+			'vermarktungsart' => 'kauf',
+			'kaufpreis__von' => '200000,00',
+			'kaufpreis__bis' => '800000,00',
+			'objekttyp' => ['reihenendhaus', 'reihenhaus'],
+			'krit_bemerkung_oeffentlich' => 'comment3',
+			'stp_anzahl__von' => '20,00',
+			'stp_anzahl__bis' => '40,00',
+			'gdprcheckbox' => 'y',
+			'onoffice_nonce' => wp_create_nonce('onoffice_form_interestform'),
+		];
+
+		$pConfig = $this->getNewDataFormConfigurationInterest();
+		$pConfig->addInput('Datum', onOfficeSDK::MODULE_ADDRESS);
+
+		$this->addApiResponseCreateAddress(true, '', '2002-08-06');
+		$this->addApiResponseCreateSearchCriteria(true);
+		$this->addApiResponseSendMail(true, '06.08.2002');
 		$this->_pFormPostInterest->initialCheck($pConfig, 2);
 		$pFormData = $this->_pFormPostInterest->getFormDataInstance('interestform', 2);
 
@@ -422,18 +458,23 @@ class TestClassFormPostInterest
 	 *
 	 * @param bool $success
 	 * @param string $supervisorUserName
+	 * @param string $fieldDate
 	 *
 	 */
 
-	private function addApiResponseCreateAddress(bool $success, string $supervisorUserName = '')
+	private function addApiResponseCreateAddress(bool $success, string $supervisorUserName = '', string $fieldDate = '')
 	{
 		$parameters = [
 			'Vorname' => 'John',
 			'Name' => 'Doe',
 			'email' => 'john@doemail.com',
-			'checkDuplicate' => false,
-			'DSGVOStatus' => "speicherungzugestimmt"
 		];
+		if ($fieldDate !== '') {
+			$parameters['Datum'] = $fieldDate;
+		}
+		$parameters['checkDuplicate'] = false;
+		$parameters['DSGVOStatus'] = "speicherungzugestimmt";
+
 		if ($supervisorUserName !== '') {
 			$parameters['Benutzer'] = $supervisorUserName;
 		}
@@ -528,25 +569,31 @@ class TestClassFormPostInterest
 	/**
 	 *
 	 * @param bool $success
+	 * @param string $fieldDate
 	 *
 	 */
 
-	private function addApiResponseSendMail(bool $success)
+	private function addApiResponseSendMail(bool $success, string $fieldDate = '')
 	{
+		$addressData = [
+			'Vorname' => 'John',
+			'Name' => 'Doe',
+			'Email' => 'john@doemail.com',
+		];
+		if ($fieldDate !== '') {
+			$addressData['Datum'] = $fieldDate;
+		}
+		$addressData['DSGVOStatus'] = "speicherungzugestimmt";
+
 		$parameters = [
-			'addressdata' => [
-				'Vorname' => 'John',
-				'Name' => 'Doe',
-				'Email' => 'john@doemail.com',
-				'DSGVOStatus' => "speicherungzugestimmt"
-			],
+			'addressdata' => $addressData,
 			'message' => "\nSuchkriterien des Interessenten:\nVermarktungsart: Kauf\nComment: comment3\nKaufpreis (min): 200000\nKaufpreis (max): 800000\nStp_anzahl (min): 20\nStp_anzahl (max): 40",
 			'subject' => 'Interest'.' '.FormPostInterest::PORTALFILTER_IDENTIFIER,
 			'formtype' => Form::TYPE_INTEREST,
 			"referrer" => "",
 			'recipient' => 'test@my-onoffice.com',
 		];
-
+		
 	    $responseJson = file_get_contents(__DIR__.'/resources/ApiResponseDoContactaddress.json');
 	    $response = json_decode($responseJson, true);
 		if (!$success) {
