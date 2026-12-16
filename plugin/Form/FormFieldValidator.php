@@ -26,6 +26,7 @@ namespace onOffice\WPlugin\Form;
 
 use onOffice\SDK\onOfficeSDK;
 use onOffice\WPlugin\Controller\InputVariableReaderFormatter;
+use onOffice\WPlugin\Field\PriceFormatService;
 use onOffice\WPlugin\Field\SearchcriteriaFields;
 use onOffice\WPlugin\Field\UnknownFieldException;
 use onOffice\WPlugin\RequestVariablesSanitizer;
@@ -45,6 +46,9 @@ class FormFieldValidator
 	/** @var SearchcriteriaFields */
 	private $_pSearchcriteriaFields = null;
 
+	/** @var PriceFormatService */
+	private $_pPriceFormatService;
+
 	/** @var array */
 	private $_multipleSingleSelectAllowed = [
 		'objekttyp',
@@ -55,15 +59,21 @@ class FormFieldValidator
 	 *
 	 * @param RequestVariablesSanitizer $pRequestSanitizer
 	 * @param SearchcriteriaFields $pSearchcriteriaFields
+	 * @param PriceFormatService|null $pPriceFormatService
 	 *
 	 */
 
 	public function __construct(
 			RequestVariablesSanitizer $pRequestSanitizer,
-			SearchcriteriaFields $pSearchcriteriaFields)
+			SearchcriteriaFields $pSearchcriteriaFields,
+			PriceFormatService $pPriceFormatService = null)
 	{
 		$this->_pRequestSanitizer = $pRequestSanitizer;
 		$this->_pSearchcriteriaFields = $pSearchcriteriaFields;
+		$this->_pPriceFormatService = $pPriceFormatService;
+		if ($this->_pPriceFormatService === null) {
+			$this->_pPriceFormatService = new PriceFormatService();
+		}
 	}
 
 	/**
@@ -212,12 +222,14 @@ class FormFieldValidator
 			$returnValue = $this->_pRequestSanitizer->getFilteredPost($fieldName, $filter);
 		}
 
-		if (in_array($name, InputVariableReaderFormatter::APPLY_THOUSAND_SEPARATOR_FIELDS)) {
-			$thousandSep = get_option('onoffice-settings-thousand-separator-custom', '.');
-			$decimalSep = get_option('onoffice-settings-decimal-separator', ',');
-			if (!empty($thousandSep)) {
+		$isApplyThousandSeparatorField = in_array($name, InputVariableReaderFormatter::APPLY_THOUSAND_SEPARATOR_FIELDS);
+		if ($isApplyThousandSeparatorField || FieldTypes::isNumericType($dataType)) {
+			$thousandSep = $this->_pPriceFormatService->getThousandSeparator();
+			$decimalSep = $this->_pPriceFormatService->getDecimalSeparator();
+			if ($isApplyThousandSeparatorField && !empty($thousandSep)) {
 				$returnValue = str_replace($thousandSep, '', $returnValue);
 			}
+			// urn types are not cast below, sliders submit the configured decimal separator
 			if ($decimalSep !== '.') {
 				$returnValue = str_replace($decimalSep, '.', $returnValue);
 			}

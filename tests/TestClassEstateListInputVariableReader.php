@@ -25,6 +25,7 @@ use onOffice\SDK\onOfficeSDK;
 use onOffice\tests\WP_UnitTest_Localized;
 use onOffice\WPlugin\Controller\InputVariableReader;
 use onOffice\WPlugin\Controller\InputVariableReaderConfigTest;
+use onOffice\WPlugin\Field\PriceFormatService;
 use onOffice\WPlugin\Types\FieldTypes;
 
 /**
@@ -65,6 +66,50 @@ class TestClassEstateListInputVariableReader
 		$this->assertEquals(3, $valueEtage);
 	}
 
+	/**
+	 * Only fields from APPLY_THOUSAND_SEPARATOR_FIELDS lose their thousand separator,
+	 * so number inputs like anzahl_zimmer keep their decimal point.
+	 *
+	 * @covers onOffice\WPlugin\Controller\InputVariableReader::getFieldValue
+	 * @covers onOffice\WPlugin\Controller\InputVariableReader::getFieldValueFormatted
+	 */
+
+	public function testThousandSeparatorOnlyForApplicableFields()
+	{
+		$this->switchLocale('de_DE');
+		$pEstateListInputVariableReaderConfig = new InputVariableReaderConfigTest();
+		$module = onOfficeSDK::MODULE_ESTATE;
+		update_option(PriceFormatService::ACF_THOUSAND_SEPARATOR, '.');
+		update_option(PriceFormatService::ACF_DECIMAL_SEPARATOR, ',');
+		$pEstateListInputVariableReaderConfig->setFieldTypeByModule
+			('kaufpreis', $module, FieldTypes::FIELD_TYPE_FLOAT);
+		$pEstateListInputVariableReaderConfig->setFieldTypeByModule
+			('anzahl_zimmer', $module, FieldTypes::FIELD_TYPE_FLOAT);
+		$pEstateListInputVariableReaderConfig->setFieldTypeByModule
+			('kaltmiete', $module, FieldTypes::FIELD_TYPE_FLOAT);
+		$pEstateListInputVariableReaderConfig->setValue('kaufpreis', '1.000.000');
+		$pEstateListInputVariableReaderConfig->setValue('anzahl_zimmer', '2.5');
+		$pEstateListInputVariableReaderConfig->setValue('kaltmiete', '100,5');
+
+		$pEstateListInputVariableReader = new InputVariableReader
+			(onOfficeSDK::MODULE_ESTATE, $pEstateListInputVariableReaderConfig);
+
+		$valueKaufpreis = $pEstateListInputVariableReader->getFieldValue('kaufpreis');
+		$valueAnzahlZimmer = $pEstateListInputVariableReader->getFieldValue('anzahl_zimmer');
+		$valueKaltmiete = $pEstateListInputVariableReader->getFieldValue('kaltmiete');
+
+		$this->assertEquals(1000000, $valueKaufpreis);
+		$this->assertEquals(2.5, $valueAnzahlZimmer);
+		$this->assertEquals(100.5, $valueKaltmiete);
+
+		$valueKaufpreisFormatted = $pEstateListInputVariableReader->getFieldValueFormatted('kaufpreis');
+		$valueAnzahlZimmerFormatted = $pEstateListInputVariableReader->getFieldValueFormatted('anzahl_zimmer');
+		$valueKaltmieteFormatted = $pEstateListInputVariableReader->getFieldValueFormatted('kaltmiete');
+
+		$this->assertSame('1000000', $valueKaufpreisFormatted);
+		$this->assertSame('2.50', $valueAnzahlZimmerFormatted);
+		$this->assertSame('100,50', $valueKaltmieteFormatted);
+	}
 
 	/**
 	 *

@@ -43,6 +43,7 @@ use onOffice\WPlugin\Field\Collection\FieldsCollectionConfiguratorForm;
 use onOffice\WPlugin\Field\CompoundFieldsFilter;
 use onOffice\WPlugin\Field\DefaultValue\ModelToOutputConverter\DefaultValueModelToOutputConverter;
 use onOffice\WPlugin\Field\DistinctFieldsHandler;
+use onOffice\WPlugin\Field\PriceFormatService;
 use onOffice\WPlugin\Field\UnknownFieldException;
 use onOffice\WPlugin\Record\RecordManagerFactory;
 use onOffice\WPlugin\Types\Field;
@@ -684,7 +685,7 @@ class Form
 	public function isApplyThousandSeparatorField(string $field): bool
 	{
 		return in_array($field, InputVariableReaderFormatter::APPLY_THOUSAND_SEPARATOR_FIELDS) &&
-			!empty(get_option('onoffice-settings-thousand-separator-custom'));
+			!empty($this->_pContainer->get(PriceFormatService::class)->getThousandSeparator());
 	}
 
 

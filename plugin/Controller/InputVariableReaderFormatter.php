@@ -99,14 +99,15 @@ class InputVariableReaderFormatter
 	 * @param $value
 	 * @param string $type
 	 * @return array|string
+	 * @param bool $hasThousandSeparator
 	 */
-	public function formatValue($value, string $type)
+	public function formatValue($value, string $type, bool $hasThousandSeparator = true)
 	{
 		if (is_float($value)) {
-			return $this->formatFloatValue($value);
+			return $this->formatFloatValue($value, $hasThousandSeparator);
 		} elseif (is_array($value)) {
-			$value = array_map(function($val) use ($type) {
-				return $this->formatValue($val, $type);
+			$value = array_map(function($val) use ($type, $hasThousandSeparator) {
+				return $this->formatValue($val, $type, $hasThousandSeparator);
 			}, $value);
 		} elseif (FieldTypes::isDateOrDateTime($type) && $value != '') {
 			$value = $this->formatDateOrDateTimeValue($value, $type);
@@ -117,10 +118,15 @@ class InputVariableReaderFormatter
 	/**
 	 * @param float $value
 	 * @return string
+	 * @param bool $hasThousandSeparator
 	 */
-	public function formatFloatValue(float $value): string
+	public function formatFloatValue(float $value, bool $hasThousandSeparator = true): string
 	{
-		$decimalSep = $this->pPriceFormatService->getDecimalSeparator();
+		if ($hasThousandSeparator) {
+			$decimalSep = $this->pPriceFormatService->getDecimalSeparator();
+		} else {
+			$decimalSep = '.';
+		}
 		$decimalPlaces = floor($value) == $value ? 0 : 2;
 
 		return number_format($value, $decimalPlaces, $decimalSep, '');
