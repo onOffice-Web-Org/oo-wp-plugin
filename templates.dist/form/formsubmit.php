@@ -140,6 +140,8 @@ if ($pForm->needsReCaptcha() && ($hasEnterprise || $hasClassic)) {
         hidelogo
         hidefooter
         auto="onload"
+        inert
+        aria-hidden="true"
         data-oo-form="form[id^='onoffice-form']:has(input[name='oo_formno'][value='<?php echo esc_attr($pFormNo); ?>'])"
         style="position:absolute;overflow:hidden;width:1px;height:1px;clip:rect(0,0,0,0);"
     ></altcha-widget>
