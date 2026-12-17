@@ -24,6 +24,7 @@ namespace onOffice\WPlugin;
 use onOffice\WPlugin\Vendor\DI\ContainerBuilder;
 use onOffice\WPlugin\Vendor\DI\DependencyException;
 use onOffice\WPlugin\Vendor\DI\NotFoundException;
+use DateTime;
 use Exception;
 use onOffice\WPlugin\API\APIClientActionGeneric;
 use onOffice\WPlugin\API\ApiClientException;
@@ -629,5 +630,34 @@ abstract class FormPost
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception with API client object
 			throw new ApiClientException($pAPIClientAction);
 		}
+	}
+
+	/**
+	 * Formats date fields with the WordPress date format. onOffice prints the values in the
+	 * inquiry email exactly as they are sent.
+	 *
+	 * Only use this for the email: creating the address still needs the ISO format (Y-m-d).
+	 * Values that are not an ISO date are left unchanged.
+	 *
+	 * @param array $addressData
+	 * @return array
+	 * @throws UnknownFieldException
+	 */
+	protected function formatDatesForEmail(array $addressData): array
+	{
+		$dateFormat = get_option('date_format');
+		$pFieldCollection = $this->getFieldsCollection();
+		foreach ($addressData as $key => $value) {
+			$pField = $pFieldCollection->getFieldByModuleAndName(onOfficeSDK::MODULE_ADDRESS, $key);
+			if ($pField->getType() === FieldTypes::FIELD_TYPE_DATE ||
+				$pField->getType() === FieldTypes::FIELD_TYPE_DATATYPE_DATE)
+			{
+				$pDate = DateTime::createFromFormat('!Y-m-d', $value, wp_timezone());
+				if ($pDate !== false) {
+					$addressData[$key] = wp_date($dateFormat, $pDate->getTimestamp());
+				}
+			}
+		}
+		return $addressData;
 	}
 }
