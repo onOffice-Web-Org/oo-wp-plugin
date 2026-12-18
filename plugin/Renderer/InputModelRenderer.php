@@ -134,6 +134,7 @@ class InputModelRenderer
 				if ( $pInputModel->getHintHtml() != null ) {
 					$pInstance->setHint( $pInputModel->getHintHtml() );
 				}
+				$pInstance->setValuesDeletedInOnOffice($pInputModel->getValuesDeletedInOnOffice());
 				break;
 
 			case InputModelOption::HTML_TYPE_CHECKBOX:
@@ -250,6 +251,10 @@ class InputModelRenderer
 				if(!$pInputModel->isFieldInactive()){
 					$pInstance->setSelectedValue($pInputModel->getValue());
 				}
+				if ($pInputModel->getHintHtml() != null) {
+					$pInstance->setHint($pInputModel->getHintHtml());
+				}
+				$pInstance->setValuesDeletedInOnOffice($pInputModel->getValuesDeletedInOnOffice());
 				break;
 
 			case InputModelOption::HTML_TYPE_NUMBER:

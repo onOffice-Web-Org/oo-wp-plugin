@@ -211,8 +211,12 @@ class FormPostContact
 			'estatedata' => ["objekttitel", "ort", "plz", "land"],
 			'estateurl' => home_url($pWPWrapper->getRequest()),
 		];
-		if (isset($addressData['ArtDaten']) && !empty($contactType)) {
-			$requestParams['addressdata']['ArtDaten'] = $contactType;
+		if (isset($addressData['ArtDaten'])) {
+			$contactType = $this->_pFormPostContactConfiguration->getFormAddressCreator()
+				->filterAvailableContactTypes($contactType);
+			if (!empty($contactType)) {
+				$requestParams['addressdata']['ArtDaten'] = $contactType;
+			}
 		}
 		if (isset($addressData['newsletter'])) {
 			$requestParams['addressdata']['newsletter_aktiv'] = $this->_pFormPostContactConfiguration

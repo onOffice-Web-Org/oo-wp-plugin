@@ -38,6 +38,36 @@ class TestClassInputFieldSelectTwoRenderer extends \WP_UnitTestCase
 		$this->assertHtmlEquals('<select name="testRenderer2" id="select_1"></select>', $output);
 	}
 
+	public function testRenderWithHintAsError()
+	{
+		$pSubject = new InputFieldSelectTwoRenderer('testRendererHint');
+		$pSubject->setValue(['a' => 'A <b>']);
+		$pSubject->setSelectedValue(['a']);
+		$pSubject->setHint('Fix <this>');
+		ob_start();
+		$pSubject->render();
+		$output = ob_get_clean();
+		$this->assertHtmlEquals('<select name="testRendererHint[]" id="select_1" multiple>'
+				.'<option value="a" selected="selected">A &lt;b&gt;</option>'
+			.'</select>'
+			.'<div class="notice notice-error inline"><p>Fix &lt;this&gt;</p></div>', $output);
+	}
+
+	public function testRenderMarksValuesDeletedInOnOffice()
+	{
+		$pSubject = new InputFieldSelectTwoRenderer('testRendererDeleted');
+		$pSubject->setValue(['a' => 'A', 'gone' => 'gone (Deleted in onOffice)']);
+		$pSubject->setSelectedValue(['a', 'gone']);
+		$pSubject->setValuesDeletedInOnOffice(['gone']);
+		ob_start();
+		$pSubject->render();
+		$output = ob_get_clean();
+		$this->assertHtmlEquals('<select name="testRendererDeleted[]" id="select_1" multiple>'
+				.'<option value="a" selected="selected">A</option>'
+				.'<option value="gone" selected="selected" data-oo-deleted="1" style="color:red;">gone (Deleted in onOffice)</option>'
+			.'</select>', $output);
+	}
+
 	/**
 	 *
 	 */

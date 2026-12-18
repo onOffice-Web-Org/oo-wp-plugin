@@ -62,7 +62,18 @@ jQuery(document).ready(function ($) {
 
   // Select2 admin selects
   if ($adminSelect.length > 0) {
-    $adminSelect.select2({ width: '50%' });
+    // red like fields disabled in onOffice in the field configuration
+    const markDeletedInOnOffice = function (data) {
+      if (data.element && data.element.dataset.ooDeleted) {
+        return $('<span>').css('color', 'red').text(data.text);
+      }
+      return data.text;
+    };
+    $adminSelect.select2({
+      width: '50%',
+      templateResult: markDeletedInOnOffice,
+      templateSelection: markDeletedInOnOffice
+    });
   }
 
   if ($multiSelectAdminSorting.length) {

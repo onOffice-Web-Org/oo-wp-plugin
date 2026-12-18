@@ -1806,5 +1806,34 @@ class TestClassFormPostOwner
 
 		$this->_pSDKWrapperMocker->addResponseByParameters
 		(onOfficeSDK::ACTION_ID_CREATE, 'task', '', $parameters, null, $response);
+		$this->addActivityAndTaskValuesResponses();
+	}
+
+	/**
+	 * Values deleted in onOffice are not sent, so the configured ones have to exist.
+	 */
+	private function addActivityAndTaskValuesResponses()
+	{
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'actionkindtypes', '',
+			['lang' => \onOffice\WPlugin\Language::getDefault()], null, ['data' => ['meta' => ['cntabsolute' => null], 'records' => [
+				['id' => 'ActionKind', 'type' => '', 'elements' => ['key' => 'ActionKind', 'label' => 'Action kind',
+					'types' => ['ActionType' => 'Action type']]],
+				['id' => 'Aufgabe', 'type' => '', 'elements' => ['key' => 'Aufgabe', 'label' => 'Task',
+					'types' => ['To Do' => 'To Do'], 'typesByDatabaseId' => [1 => 'To Do']]],
+			]], 'status' => ['errorcode' => 0, 'message' => 'OK']]);
+
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'fields', '', [
+			'labels' => true,
+			'showContent' => true,
+			'showTable' => true,
+			'fieldList' => ['benutzer'],
+			'language' => \onOffice\WPlugin\Language::getDefault(),
+			'modules' => [onOfficeSDK::MODULE_ESTATE],
+			'realDataTypes' => true,
+		], null, json_decode(file_get_contents(__DIR__.'/resources/ApiResponseSupervisorFields.json'), true));
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'users', '', [], null,
+			['data' => ['meta' => ['cntabsolute' => null], 'records' => [
+				['id' => 7, 'type' => 'user', 'elements' => ['id' => 7, 'username' => 'Tobias', 'firstname' => 'Tobias', 'lastname' => '']],
+			]], 'status' => ['errorcode' => 0, 'message' => 'OK']]);
 	}
 }

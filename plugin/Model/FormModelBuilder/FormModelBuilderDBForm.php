@@ -88,6 +88,9 @@ class FormModelBuilderDBForm
 	/** @var array */
 	private $_originContact = [];
 
+	/** @var bool onOffice delivered merkmal/HerkunftKontakt, so missing values are really gone */
+	private $_activityFieldsLoaded = false;
+
 	/** @var array */
 	private $_taskType = [];
 
@@ -547,13 +550,28 @@ class FormModelBuilderDBForm
         if($availableContactType === null){
 			$pInputModelFormContactType->setFieldInactive(true);
 		}else{
-			$pInputModelFormContactType->setValuesAvailable($availableContactType);
 			$pInputModelFormContactType->setIsMulti(true);
 			$selectedValue = $this->getValue($field);
 			if (is_null($selectedValue)) {
 				$selectedValue = [];
 			}
+			// without values from onOffice we can't tell what was deleted
+			$checkDeleted = $availableContactType !== [];
+			$systemUser = FieldLoaderGeneric::CONTACT_TYPE_SYSTEM_USER;
+			if (in_array($systemUser, (array) $selectedValue, true)) {
+				// FieldLoaderGeneric only hides it from the selection, it still exists in onOffice
+				$availableContactType[$systemUser] = $systemUser;
+			}
+			$deletedContactTypes = $this->setValuesAvailableKeepingDeleted($pInputModelFormContactType,
+				$availableContactType, $checkDeleted ? (array) $selectedValue : []);
 			$pInputModelFormContactType->setValue($selectedValue);
+			// the remaining contact types are still sent, so only warn if none is left
+			if ($deletedContactTypes !== [] && count($deletedContactTypes) === count((array) $selectedValue)) {
+				$pInputModelFormContactType->setHintHtml(_n(
+					'The selected contact type was deactivated or deleted in onOffice. New addresses are currently created without a contact type. Please select an existing contact type.',
+					'The selected contact types were deactivated or deleted in onOffice. New addresses are currently created without a contact type. Please select an existing contact type.',
+					count($deletedContactTypes), 'onoffice-for-wp-websites'));
+			}
 		}
 
         return $pInputModelFormContactType;
@@ -1004,10 +1022,15 @@ class FormModelBuilderDBForm
 		$pInputModelActionKind = $this->getInputModelDBFactory()->create
 		(InputModelDBFactoryConfigForm::INPUT_FORM_ACTION_KIND, $labelActionKind);
 		$pInputModelActionKind->setHtmlType(InputModelBase::HTML_TYPE_SELECT);
-		$pInputModelActionKind->setValue($this->getValue('actionkind') ?? '');
+		$actionKindValue = (string) ($this->getValue('actionkind') ?? '');
+		$pInputModelActionKind->setValue($actionKindValue);
 		$actionKind = ['' => __('Please choose', 'onoffice-for-wp-websites')]
 			+ $this->_actionKind;
-		$pInputModelActionKind->setValuesAvailable($actionKind);
+		$deletedActionKind = $this->setValuesAvailableKeepingDeleted($pInputModelActionKind,
+			$actionKind, $this->_actionKind !== [] && $actionKindValue !== '' ? [$actionKindValue] : []);
+		if ($deletedActionKind !== []) {
+			$pInputModelActionKind->setHintHtml(__('The selected type of action was deactivated or deleted in onOffice. Type and kind of action are currently not sent. Please select another type of action.', 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelActionKind;
 	}
@@ -1023,9 +1046,17 @@ class FormModelBuilderDBForm
 		$pInputModelActionType = $this->getInputModelDBFactory()->create
 		(InputModelDBFactoryConfigForm::INPUT_FORM_ACTION_TYPE, $labelActionType);
 		$pInputModelActionType->setHtmlType(InputModelBase::HTML_TYPE_SELECT);
-		$pInputModelActionType->setValue($this->getValue('actiontype') ?? '');
-		$ationType = $this->_actionType[$this->getValue('actionkind')] ?? [];
-		$pInputModelActionType->setValuesAvailable($ationType);
+		$actionKindValue = (string) ($this->getValue('actionkind') ?? '');
+		$actionTypeValue = (string) ($this->getValue('actiontype') ?? '');
+		$pInputModelActionType->setValue($actionTypeValue);
+		$ationType = $this->_actionType[$actionKindValue] ?? [];
+		$deletedActionType = $this->setValuesAvailableKeepingDeleted($pInputModelActionType,
+			is_array($ationType) ? $ationType : [],
+			$this->_actionKind !== [] && $actionTypeValue !== '' ? [$actionTypeValue] : []);
+		// with a deleted type of action, its hint covers the kind as well
+		if ($deletedActionType !== [] && isset($this->_actionKind[$actionKindValue])) {
+			$pInputModelActionType->setHintHtml(__('The selected kind of action was deactivated or deleted in onOffice and is currently not sent. Please select another kind of action.', 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelActionType;
 	}
@@ -1049,8 +1080,9 @@ class FormModelBuilderDBForm
 		$parameters = [
 			'labels' => true,
 			'language' => $language,
-			'fieldList' => ['merkmal', 'HerkunftKontakt'],
-			'modules' => ['agentsLog', 'address']
+			'fieldList' => [InputModelDBFactoryConfigForm::ACTIVITY_FIELD_CHARACTERISTIC,
+				InputModelDBFactoryConfigForm::ACTIVITY_FIELD_ORIGIN_CONTACT],
+			'modules' => InputModelDBFactoryConfigForm::ACTIVITY_FIELD_MODULES,
 		];
 
 		$pApiClientActionGetCharacteristic = new APIClientActionGeneric
@@ -1060,18 +1092,19 @@ class FormModelBuilderDBForm
 
 		$resultAction = $pApiClientAction->getResultRecords();
 		$resultCharacteristic = $pApiClientActionGetCharacteristic->getResultRecords();
+		$this->_activityFieldsLoaded = !empty($resultCharacteristic);
 
 		if (!empty($resultAction)) {
 			foreach ($resultAction as $record) {
 				$this->_actionKind[$record['elements']['key']] = $record['elements']['label'];
 				$this->_actionType[$record['elements']['key']] = $record['elements']['types'];
 
-				if ($record['elements']['key'] === 'Aufgabe') {
+				if ($record['elements']['key'] === InputModelDBFactoryConfigForm::ACTION_KIND_TASK) {
 					foreach ($record['elements']['typesByDatabaseId'] as $key => $value) {
 						if (isset($record['elements']['types'][$value])) {
 							$this->_taskType[$key] = $record['elements']['types'][$value];
 						}
-						if ($value === 'Rückruf') {
+						if ($value === InputModelDBFactoryConfigForm::TASK_TYPE_CALLBACK) {
 							$this->_taskType[$key] = __('Callback', 'onoffice-for-wp-websites');
 						}
 					}
@@ -1081,10 +1114,10 @@ class FormModelBuilderDBForm
 
 		if (!empty($resultCharacteristic)) {
 			foreach (array_column($resultCharacteristic, 'elements') as $value) {
-				if (isset($value['merkmal']))
-				$this->_characteristic = $value['merkmal'];
-				if (isset($value['HerkunftKontakt']))
-				$this->_originContact = $value['HerkunftKontakt'];
+				if (isset($value[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_CHARACTERISTIC]))
+				$this->_characteristic = $value[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_CHARACTERISTIC];
+				if (isset($value[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_ORIGIN_CONTACT]))
+				$this->_originContact = $value[InputModelDBFactoryConfigForm::ACTIVITY_FIELD_ORIGIN_CONTACT];
 			}
 		}
 	}
@@ -1100,10 +1133,19 @@ class FormModelBuilderDBForm
 		$pInputModelCharacteristic = $this->getInputModelDBFactory()->create
 		(InputModelDBFactoryConfigForm::INPUT_FORM_CHARACTERISTIC, $labelCharacteristic);
 		$pInputModelCharacteristic->setHtmlType(InputModelBase::HTML_TYPE_SELECT_TWO);
-		$characteristicArray = explode(',', $this->getValue('characteristic')) ?? [];
+		$characteristicArray = array_values(array_filter(explode(',', (string) $this->getValue('characteristic')),
+			function (string $characteristic): bool { return $characteristic !== ''; }));
 		$pInputModelCharacteristic->setIsMulti(true);
 		$pInputModelCharacteristic->setValue($characteristicArray);
-		$pInputModelCharacteristic->setValuesAvailable($this->_characteristic['permittedvalues'] ?? []);
+		$deletedCharacteristics = $this->setValuesAvailableKeepingDeleted($pInputModelCharacteristic,
+			$this->_characteristic['permittedvalues'] ?? [], $this->_activityFieldsLoaded ? $characteristicArray : []);
+		// the remaining characteristics are still sent, so only warn if none is left
+		if ($deletedCharacteristics !== [] && count($deletedCharacteristics) === count($characteristicArray)) {
+			$pInputModelCharacteristic->setHintHtml(_n(
+				'The selected characteristic was deactivated or deleted in onOffice and is currently not sent. Please select another characteristic.',
+				'The selected characteristics were deactivated or deleted in onOffice and are currently not sent. Please select other characteristics.',
+				count($deletedCharacteristics), 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelCharacteristic;
 	}
@@ -1119,12 +1161,41 @@ class FormModelBuilderDBForm
 		$pInputModelOriginContact = $this->getInputModelDBFactory()->create
 		(InputModelDBFactoryConfigForm::INPUT_FORM_ORIGIN_CONTACT, $labelOriginContact);
 		$pInputModelOriginContact->setHtmlType(InputModelBase::HTML_TYPE_SELECT);
-		$pInputModelOriginContact->setValue($this->getValue('origincontact') ?? '');
+		$originContact = (string) ($this->getValue('origincontact') ?? '');
+		$pInputModelOriginContact->setValue($originContact);
 		$defaultOriginContact = ['' => __('Please choose', 'onoffice-for-wp-websites')]
 			+ ($this->_originContact['permittedvalues'] ?? []);
-		$pInputModelOriginContact->setValuesAvailable($defaultOriginContact ?? []);
+		// a field disabled in onOffice is missing in the response, so its value counts as deleted too
+		$deletedOriginContact = $this->setValuesAvailableKeepingDeleted($pInputModelOriginContact,
+			$defaultOriginContact, $this->_activityFieldsLoaded && $originContact !== '' ? [$originContact] : []);
+		if ($deletedOriginContact !== []) {
+			$pInputModelOriginContact->setHintHtml(__('The selected origin contact was deactivated or deleted in onOffice and is currently not sent. Please select another value.', 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelOriginContact;
+	}
+
+	/**
+	 * Keeps selected values that onOffice no longer delivers in the select, marked as deleted;
+	 * otherwise they silently vanish from the form settings.
+	 *
+	 * @param InputModelDB $pInputModel
+	 * @param array $valuesAvailable
+	 * @param array $selectedValues
+	 * @return array the selected values onOffice no longer delivers
+	 */
+	private function setValuesAvailableKeepingDeleted(
+		InputModelDB $pInputModel, array $valuesAvailable, array $selectedValues): array
+	{
+		$deletedValues = array_values(array_diff($selectedValues, array_keys($valuesAvailable)));
+		foreach ($deletedValues as $deletedValue) {
+			/* translators: %s is the key of a value that onOffice no longer delivers */
+			$valuesAvailable[$deletedValue] = sprintf(__('%s (Deleted in onOffice)', 'onoffice-for-wp-websites'), $deletedValue);
+		}
+		$pInputModel->setValuesAvailable($valuesAvailable);
+		$pInputModel->setValuesDeletedInOnOffice($deletedValues);
+
+		return $deletedValues;
 	}
 
 
@@ -1238,9 +1309,15 @@ class FormModelBuilderDBForm
 		$pInputModelResponsibility = $this->getInputModelDBFactory()->create
 		(InputModelDBFactoryConfigForm::INPUT_FORM_TASK_RESPONSIBILITY, $labelTaskResponsibility);
 		$pInputModelResponsibility->setHtmlType(InputModelBase::HTML_TYPE_SELECT);
-		$pInputModelResponsibility->setValue($this->getValue('taskResponsibility') ?? '');
-		$supervisorData =  ['' => __('Please choose', 'onoffice-for-wp-websites')] + $this->getSupervisorData();
-		$pInputModelResponsibility->setValuesAvailable($supervisorData);
+		$responsibility = (string) ($this->getValue('taskResponsibility') ?? '');
+		$pInputModelResponsibility->setValue($responsibility);
+		$supervisors = $this->getSupervisorData();
+		$deletedResponsibility = $this->setValuesAvailableKeepingDeleted($pInputModelResponsibility,
+			['' => __('Please choose', 'onoffice-for-wp-websites')] + $supervisors,
+			$supervisors !== [] && $responsibility !== '' ? [$responsibility] : []);
+		if ($deletedResponsibility !== []) {
+			$pInputModelResponsibility->setHintHtml(__('The selected user was deactivated or deleted in onOffice. Tasks are currently created without a responsible user. Please select another user.', 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelResponsibility;
 	}
@@ -1257,9 +1334,15 @@ class FormModelBuilderDBForm
 		$pInputModelTaskProcessor = $this->getInputModelDBFactory()->create
 		(InputModelDBFactoryConfigForm::INPUT_FORM_TASK_PROCESSOR, $labelTaskProcessor);
 		$pInputModelTaskProcessor->setHtmlType(InputModelBase::HTML_TYPE_SELECT);
-		$pInputModelTaskProcessor->setValue($this->getValue('taskProcessor') ?? '');
-		$supervisorData =  ['' => __('Please choose', 'onoffice-for-wp-websites')] + $this->getSupervisorData();
-		$pInputModelTaskProcessor->setValuesAvailable($supervisorData);
+		$processor = (string) ($this->getValue('taskProcessor') ?? '');
+		$pInputModelTaskProcessor->setValue($processor);
+		$supervisors = $this->getSupervisorData();
+		$deletedProcessor = $this->setValuesAvailableKeepingDeleted($pInputModelTaskProcessor,
+			['' => __('Please choose', 'onoffice-for-wp-websites')] + $supervisors,
+			$supervisors !== [] && $processor !== '' ? [$processor] : []);
+		if ($deletedProcessor !== []) {
+			$pInputModelTaskProcessor->setHintHtml(__('The selected user was deactivated or deleted in onOffice. Tasks are currently created without a processor. Please select another user.', 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelTaskProcessor;
 	}
@@ -1349,8 +1432,14 @@ class FormModelBuilderDBForm
 		(InputModelDBFactoryConfigForm::INPUT_FORM_TASK_TYPE, $labelTaskType . '*');
 		$pInputModelTaskType->setHtmlType(InputModelBase::HTML_TYPE_SELECT);
 		$pInputModelTaskType->setValue($this->getValue('taskType'));
+		$taskTypeValue = (string) ($this->getValue('taskType') ?? '');
 		$taskType = ['' => __('Please choose', 'onoffice-for-wp-websites')] + $this->_taskType;
-		$pInputModelTaskType->setValuesAvailable($taskType);
+		// 0 is stored for "no task type"; without task types from onOffice nothing counts as deleted
+		$deletedTaskType = $this->setValuesAvailableKeepingDeleted($pInputModelTaskType, $taskType,
+			$this->_taskType !== [] && !in_array($taskTypeValue, ['', '0'], true) ? [$taskTypeValue] : []);
+		if ($deletedTaskType !== []) {
+			$pInputModelTaskType->setHintHtml(__('The selected task type was deactivated or deleted in onOffice. Tasks are currently not created. Please select another task type.', 'onoffice-for-wp-websites'));
+		}
 
 		return $pInputModelTaskType;
 	}

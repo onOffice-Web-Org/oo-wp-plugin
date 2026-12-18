@@ -200,6 +200,21 @@ class InputModelDBFactoryConfigForm
 	/** */
 	const TASK_STATUS_NEED_CLARIFICATION = 8;
 
+	/** kind of action whose types are the task types */
+	const ACTION_KIND_TASK = 'Aufgabe';
+
+	/** task type onOffice does not list in the types, but accepts */
+	const TASK_TYPE_CALLBACK = 'Rückruf';
+
+	/** activity field of the characteristics */
+	const ACTIVITY_FIELD_CHARACTERISTIC = 'merkmal';
+
+	/** activity field of the origin contact */
+	const ACTIVITY_FIELD_ORIGIN_CONTACT = 'HerkunftKontakt';
+
+	/** modules the activity fields are read from */
+	const ACTIVITY_FIELD_MODULES = ['agentsLog', 'address'];
+
 	/** */
 	const INPUT_FORM_MULTIPAGE_TITLE_VALUE = 'multiPageTitleValue';
 

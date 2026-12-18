@@ -70,11 +70,17 @@ class InputFieldSelectTwoRenderer extends InputFieldSelectRenderer
 				) {
 					$selected = 'selected="selected"';
 				}
-				$output .= '<option value="'.esc_html($key).'" '.$selected.'>'.esc_html($label).'</option>';
+				$deleted = $this->renderAttributesDeletedInOnOffice($key);
+				$output .= '<option value="'.esc_html($key).'" '.$selected.$deleted.'>'.esc_html($label).'</option>';
 			}
 		}
 
 		$output .= '</select>';
+
+		// select2 fields only get a hint for errors so far, e.g. contact types deleted in onOffice
+		if ($this->getHint() !== '') {
+			$output .= '<div class="notice notice-error inline"><p>'.esc_html($this->getHint()).'</p></div>';
+		}
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $output is built with escaped values above
         echo $output;
@@ -91,5 +97,6 @@ class InputFieldSelectTwoRenderer extends InputFieldSelectRenderer
 	 */
 	public function setMultiple($multiple)
 	{ $this->_multiple = $multiple; }
+
 
 }

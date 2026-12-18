@@ -143,6 +143,7 @@ class TestClassFormPostContact
 
 				$pFieldArtDaten = new Field('ArtDaten', onOfficeSDK::MODULE_ADDRESS);
 				$pFieldArtDaten->setType(FieldTypes::FIELD_TYPE_MULTISELECT);
+				$pFieldArtDaten->setPermittedvalues(['Owner' => 'Owner', 'Customer' => 'Customer']);
 				$pFieldsCollection->addField($pFieldArtDaten);
 
 				$pFieldAgbAkzeptiert = new Field('AGB_akzeptiert', onOfficeSDK::MODULE_ADDRESS);
@@ -384,6 +385,35 @@ class TestClassFormPostContact
 
 		$this->_pSDKWrapperMocker->addResponseByParameters
 		(onOfficeSDK::ACTION_ID_CREATE, 'task', '', $parameters, null, $response);
+		$this->addActivityAndTaskValuesResponses();
+	}
+
+	/**
+	 * Values deleted in onOffice are not sent, so the configured ones have to exist.
+	 */
+	private function addActivityAndTaskValuesResponses()
+	{
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'actionkindtypes', '',
+			['lang' => \onOffice\WPlugin\Language::getDefault()], null, ['data' => ['meta' => ['cntabsolute' => null], 'records' => [
+				['id' => 'ActionKind', 'type' => '', 'elements' => ['key' => 'ActionKind', 'label' => 'Action kind',
+					'types' => ['ActionType' => 'Action type']]],
+				['id' => 'Aufgabe', 'type' => '', 'elements' => ['key' => 'Aufgabe', 'label' => 'Task',
+					'types' => ['To Do' => 'To Do'], 'typesByDatabaseId' => [1 => 'To Do']]],
+			]], 'status' => ['errorcode' => 0, 'message' => 'OK']]);
+
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'fields', '', [
+			'labels' => true,
+			'showContent' => true,
+			'showTable' => true,
+			'fieldList' => ['benutzer'],
+			'language' => \onOffice\WPlugin\Language::getDefault(),
+			'modules' => [onOfficeSDK::MODULE_ESTATE],
+			'realDataTypes' => true,
+		], null, json_decode(file_get_contents(__DIR__.'/resources/ApiResponseSupervisorFields.json'), true));
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'users', '', [], null,
+			['data' => ['meta' => ['cntabsolute' => null], 'records' => [
+				['id' => 7, 'type' => 'user', 'elements' => ['id' => 7, 'username' => 'Tobias', 'firstname' => 'Tobias', 'lastname' => '']],
+			]], 'status' => ['errorcode' => 0, 'message' => 'OK']]);
 	}
 
 	/**
@@ -443,6 +473,20 @@ class TestClassFormPostContact
 
 		$this->_pSDKWrapperMocker->addResponseByParameters
 			(onOfficeSDK::ACTION_ID_CREATE, 'agentslog', '', $parameters, null, $response);
+		$this->addActivityAndTaskValuesResponses();
+
+		// values deleted in onOffice are not sent, so they have to exist
+		$this->_pSDKWrapperMocker->addResponseByParameters(onOfficeSDK::ACTION_ID_GET, 'fields', '', [
+			'labels' => true,
+			'language' => \onOffice\WPlugin\Language::getDefault(),
+			'fieldList' => ['merkmal', 'HerkunftKontakt'],
+			'modules' => ['agentsLog', 'address'],
+		], null, ['data' => ['meta' => ['cntabsolute' => null], 'records' => [
+			['id' => 'agentsLog', 'type' => '', 'elements' => ['merkmal' => ['permittedvalues' =>
+				['Characteristic1' => 'Characteristic 1', 'Characteristic2' => 'Characteristic 2']]]],
+			['id' => 'address', 'type' => '', 'elements' => ['HerkunftKontakt' => ['permittedvalues' =>
+				['originContact' => 'Origin contact']]]],
+		]], 'status' => ['errorcode' => 0, 'message' => 'OK']]);
 	}
 
 	/**
@@ -545,6 +589,69 @@ class TestClassFormPostContact
 		$this->assertStringContainsString('"Benutzer":"testUserName"', $requests);
 		$this->assertStringContainsString('contactaddress', $requests);
 		$this->assertFalse($this->hasUserResourceRequest($this->_pSDKWrapperMocker));
+	}
+
+
+	/**
+	 *
+	 */
+
+	public function testSendWithNewAddressAndContactTypeDeletedInOnOffice()
+	{
+		// without 'message': a filled message field is treated as honeypot and nothing is sent
+		$_POST = $this->getPostVariables();
+		unset($_POST['message']);
+		$_POST['tmpField'] = 'content';
+
+		$pDataFormConfiguration = $this->getNewDataFormConfiguration();
+		$pDataFormConfiguration->setCreateAddress(true);
+		$pDataFormConfiguration->setContactTypeField(['Owner', 'Customer', 'indMulti1974Select5944']);
+		$this->_pFormPostContact->initialCheck($pDataFormConfiguration, 2);
+
+		// the address mock only answers a request with ArtDaten ['Owner', 'Customer']
+		$pFormData = $this->_pFormPostContact->getFormDataInstance('contactForm', 2);
+		$this->assertEquals(FormPost::MESSAGE_SUCCESS, $pFormData->getStatus());
+	}
+
+	public function testSendWithNewAddressAndSystemUserHiddenFromSelection()
+	{
+		// without 'message': a filled message field is treated as honeypot and nothing is sent
+		$_POST = $this->getPostVariables();
+		unset($_POST['message']);
+		$_POST['tmpField'] = 'content';
+		$this->configureSDKWrapperForCreateAddressWithContactTypes(['Systembenutzer']);
+
+		$pDataFormConfiguration = $this->getNewDataFormConfiguration();
+		$pDataFormConfiguration->setCreateAddress(true);
+		$pDataFormConfiguration->setContactTypeField(['Systembenutzer']);
+		$this->_pFormPostContact->initialCheck($pDataFormConfiguration, 2);
+
+		// FieldLoaderGeneric hides it from the permitted values, but it is still sent
+		$pFormData = $this->_pFormPostContact->getFormDataInstance('contactForm', 2);
+		$this->assertEquals(FormPost::MESSAGE_SUCCESS, $pFormData->getStatus());
+	}
+
+	/**
+	 * @param array $contactTypes
+	 */
+	private function configureSDKWrapperForCreateAddressWithContactTypes(array $contactTypes)
+	{
+		$parameters = [
+			'Vorname' => 'John',
+			'Name' => 'Doe',
+			'email' => 'john.doe@my-onoffice.com',
+			'Plz' => '52068',
+			'Ort' => 'Aachen',
+			'phone' => '0815/2345677',
+			'AGB_akzeptiert' => true,
+			'checkDuplicate' => false,
+			'ArtDaten' => $contactTypes,
+		];
+		$response = json_decode(file_get_contents
+			(__DIR__.'/resources/FormPostContact/ApiResponseCreateAddress.json'), true);
+
+		$this->_pSDKWrapperMocker->addResponseByParameters
+			(onOfficeSDK::ACTION_ID_CREATE, 'address', '', $parameters, null, $response);
 	}
 
 
